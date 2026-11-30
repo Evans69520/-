@@ -116,6 +116,7 @@ def parse_with_gemini(client, url, raw_text):
 
 規則定義：
 - 「unit」只能是 "元"、"萬元" 或 "單位"。
+- 「min」、「max」、「step」請依商品投保規則填入最低保額、最高保額與增減級距（若規則未寫明，依同類商品給合理上下限）。
 - 「rules」內的所有數值，皆代表「每輸入 1 單位（或 1 元 / 1 萬元）保額」所對應的新台幣「元數」，沒有該項給付請填 0：
   - hosp: 疾病住院日額（只看 1~30 天內一般病房＋住院看護＋出院療養加總）
   - misc: 住院醫療雜費上限
@@ -144,6 +145,9 @@ def parse_with_gemini(client, url, raw_text):
             "name": types.Schema(type=types.Type.STRING),
             "category": types.Schema(type=types.Type.STRING, enum=["醫療", "防癌", "重傷", "意外", "主約壽險"]),
             "unit": types.Schema(type=types.Type.STRING, enum=["元", "萬元", "單位"]),
+            "min": types.Schema(type=types.Type.NUMBER),
+            "max": types.Schema(type=types.Type.NUMBER),
+            "step": types.Schema(type=types.Type.NUMBER),
             "defaultAmt": types.Schema(type=types.Type.NUMBER),
             "hint": types.Schema(type=types.Type.STRING),
             "aiNote": types.Schema(type=types.Type.STRING),
@@ -157,7 +161,7 @@ def parse_with_gemini(client, url, raw_text):
                 ]}
             )
         },
-        required=["code", "name", "category", "unit", "defaultAmt", "hint", "aiNote", "rules"]
+        required=["code", "name", "category", "unit", "min", "max", "step", "defaultAmt", "hint", "aiNote", "rules"]
     )
 
     resp = client.models.generate_content(
@@ -207,9 +211,9 @@ def main():
                 "category": parsed["category"],
                 "type": "number",
                 "unit": unit,
-                "step": 100 if unit == "元" else (10 if unit == "萬元" else 1),
-                "min": 0,
-                "max": 99999,
+                "step": parsed.get("step") or (100 if unit == "元" else (10 if unit == "萬元" else 1)),
+                "min": parsed.get("min") or (100 if unit == "元" else (10 if unit == "萬元" else 1)),
+                "max": parsed.get("max") or (5000 if unit == "元" else (2000 if unit == "萬元" else 10)),
                 "defaultAmt": parsed.get("defaultAmt") or 1,
                 "hint": parsed.get("hint", ""),
                 "aiNote": f"{parsed.get('aiNote', '')}（來源：{url}）",
