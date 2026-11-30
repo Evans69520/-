@@ -291,6 +291,26 @@
           </div>
           <p class="text-[11px] text-stone-400 mt-1">修改規則、密碼或新增商品後，會即時套用於目前頁面。</p>
         </div>
+
+        <div class="pt-3 border-t border-stone-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-indigo-950">GitHub 自動同步設定（核准後免手動上傳）</label>
+            <span id="ghSyncStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">未連線</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="inputGhRepo" type="text" placeholder="帳號/專案 (例：Evans69520/-)"
+              class="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="inputGhToken" type="password" placeholder="貼上 GitHub Token (ghp_ / github_pat_)"
+              class="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] text-stone-400">Token 僅存於你自己的瀏覽器，夥伴看不到；設定後按「核准上線」即自動更新全團隊。</p>
+            <button id="btnSaveGhSync" type="button"
+              class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-700 text-white text-xs font-semibold hover:bg-indigo-800 transition">
+              儲存連線
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Manual Override Accordion -->
@@ -755,6 +775,91 @@
           state.riders[p.code] = { enabled: false, amount: p.defaultAmt || (p.type === "select" ? 3 : 1) };
         }
       });
+    }
+
+    function getGhSyncConfig() {
+      let defaultRepo = "Evans69520/-";
+      try {
+        if (location.hostname.endsWith(".github.io")) {
+          const owner = location.hostname.split(".")[0];
+          const seg = location.pathname.split("/").filter(Boolean)[0] || (owner + ".github.io");
+          defaultRepo = `${owner}/${seg}`;
+        }
+      } catch (e) {}
+      try {
+        const raw = localStorage.getItem("fubon_dc_gh_sync_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { repo: parsed.repo || defaultRepo, token: parsed.token || "" };
+        }
+      } catch (e) {}
+      return { repo: defaultRepo, token: "" };
+    }
+
+    function updateGhSyncBadge() {
+      const cfg = getGhSyncConfig();
+      const badge = document.getElementById("ghSyncStatusBadge");
+      const rInp = document.getElementById("inputGhRepo");
+      const tInp = document.getElementById("inputGhToken");
+      if (rInp && !rInp.value) rInp.value = cfg.repo;
+      if (tInp && !tInp.value && cfg.token) tInp.value = cfg.token;
+      if (!badge) return;
+      if (cfg.repo && cfg.token) {
+        badge.textContent = "已連線自動同步";
+        badge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      } else {
+        badge.textContent = "未連線";
+        badge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500";
+      }
+    }
+
+    async function syncProductsToGitHub(reasonLabel) {
+      const cfg = getGhSyncConfig();
+      if (!cfg.repo || !cfg.token) return false;
+      const apiUrl = `https://api.github.com/repos/${cfg.repo}/contents/products.json`;
+      try {
+        const getResp = await fetch(apiUrl, {
+          headers: {
+            "Authorization": `Bearer ${cfg.token}`,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+        let sha = undefined;
+        if (getResp.ok) {
+          const meta = await getResp.json();
+          sha = meta.sha;
+        }
+        const payload = {
+          updatedAt: new Date().toISOString(),
+          options: teamConfig.options,
+          customProducts: teamConfig.customProducts
+        };
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        const putResp = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${cfg.token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: `chore(admin): ${reasonLabel || "update products.json"}`,
+            content: b64,
+            ...(sha ? { sha } : {})
+          })
+        });
+        if (!putResp.ok) {
+          const errData = await putResp.json().catch(() => ({}));
+          showToast("GitHub 自動同步失敗：" + (errData.message || putResp.status), true);
+          return false;
+        }
+        showToast("已自動同步至 GitHub！約 1 分鐘後全團隊夥伴皆可看見");
+        return true;
+      } catch (e) {
+        showToast("GitHub 連線異常，僅暫存於本機", true);
+        return false;
+      }
     }
 
     function persistAdminDraft() {
@@ -1228,9 +1333,11 @@
           prod.status = "approved";
           persistAdminDraft();
           buildPendingQueue();
+      updateGhSyncBadge();
           buildRiderControls();
           renderAll();
           showToast(`已核准「${prod.code} ${prod.name}」上線給夥伴使用`);
+          syncProductsToGitHub(`approve ${prod.code}`);
         });
         list.appendChild(div);
       });
@@ -1525,6 +1632,7 @@
       buildRiderControls();
       renderAll();
       showToast(`已儲存商品「${code} ${name}」並立即套用`);
+      syncProductsToGitHub(`save ${code}`);
     }
 
     function deleteCurrentCustomProduct() {
@@ -1536,7 +1644,9 @@
       buildPendingQueue();
       buildRiderControls();
       renderAll();
-      showToast(`已刪除自訂商品「${editingCustomCode}」`);
+      const delCode = editingCustomCode;
+      showToast(`已刪除自訂商品「${delCode}」`);
+      syncProductsToGitHub(`delete ${delCode}`);
     }
 
     function downloadTeamPublishHtml() {
@@ -2063,6 +2173,17 @@
     document.getElementById("btnCancelProduct").addEventListener("click", () => document.getElementById("productModal").classList.add("hidden"));
     document.getElementById("btnSaveProduct").addEventListener("click", saveProductFromModal);
     document.getElementById("btnDeleteProduct").addEventListener("click", deleteCurrentCustomProduct);
+    document.getElementById("btnSaveGhSync").addEventListener("click", () => {
+      const repo = document.getElementById("inputGhRepo").value.trim();
+      const token = document.getElementById("inputGhToken").value.trim();
+      if (!repo || !token) { showToast("請填寫 GitHub 帳號/專案 與 Token", true); return; }
+      try {
+        localStorage.setItem("fubon_dc_gh_sync_v1", JSON.stringify({ repo, token }));
+      } catch (e) {}
+      updateGhSyncBadge();
+      showToast("已儲存 GitHub 自動同步設定！之後核准商品將直接更新至網站");
+    });
+
     document.getElementById("btnSavePasscode").addEventListener("click", () => {
       const np = document.getElementById("inputNewPasscode").value.trim();
       if (np.length < 4) { showToast("新密碼請至少輸入 4 碼", true); return; }
