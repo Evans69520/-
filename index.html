@@ -88,22 +88,6 @@
           class="px-3 py-1 rounded-lg bg-amber-400 text-indigo-950 font-semibold hover:bg-amber-300 transition">
           ＋新增商品規則
         </button>
-        <button id="btnDownloadTeamHtml" type="button"
-          class="px-3 py-1 rounded-lg bg-emerald-500 text-white font-semibold hover:bg-emerald-400 transition">
-          下載團隊發佈版 HTML
-        </button>
-        <button id="btnExportJson" type="button"
-          class="px-2.5 py-1 rounded-lg bg-indigo-800 text-indigo-100 hover:bg-indigo-700 transition">
-          匯出 JSON
-        </button>
-        <label class="px-2.5 py-1 rounded-lg bg-indigo-800 text-indigo-100 hover:bg-indigo-700 transition cursor-pointer">
-          匯入 JSON
-          <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-        <button id="btnExportProductsJson" type="button"
-          class="px-2.5 py-1 rounded-lg bg-sky-500 text-white font-semibold hover:bg-sky-400 transition">
-          匯出 products.json
-        </button>
         <button id="btnLockAdmin" type="button"
           class="px-2.5 py-1 rounded-lg bg-indigo-900 text-indigo-200 hover:bg-indigo-800 border border-indigo-700 transition">
           鎖定並切回夥伴模式
@@ -305,7 +289,7 @@
               更新密碼
             </button>
           </div>
-          <p class="text-[11px] text-stone-400 mt-1">修改規則、密碼或新增商品後，點上方「下載團隊發佈版 HTML」即可將最新設定一次更新給所有夥伴。</p>
+          <p class="text-[11px] text-stone-400 mt-1">修改規則、密碼或新增商品後，會即時套用於目前頁面。</p>
         </div>
       </div>
 
@@ -541,7 +525,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div>
             <label class="block text-xs font-semibold text-stone-600 mb-1">輸入單位</label>
             <select id="pmUnit" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm bg-white">
@@ -551,15 +535,30 @@
             </select>
           </div>
           <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">投保下限</label>
+            <input id="pmMin" type="number" value="1" min="0" step="any"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">投保上限</label>
+            <input id="pmMax" type="number" value="100" min="0" step="any"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">增減級距</label>
+            <input id="pmStep" type="number" value="1" min="1" step="any"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
+          </div>
+          <div>
             <label class="block text-xs font-semibold text-stone-600 mb-1">預設保額</label>
-            <input id="pmDefaultAmt" type="number" value="1" min="0"
+            <input id="pmDefaultAmt" type="number" value="1" min="0" step="any"
               class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
           </div>
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-stone-600 mb-1">簡短說明（顯示於清單下方）</label>
-            <input id="pmHint" type="text" placeholder="例：住院3000、雜費20萬"
-              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
-          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">簡短說明（顯示於清單下方）</label>
+          <input id="pmHint" type="text" placeholder="例：住院3000、雜費20萬"
+            class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
         </div>
 
         <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-xs text-amber-900">
@@ -642,21 +641,21 @@
     // 1. BUILT-IN PRODUCT CATALOG (Grounded Fubon Life Rules)
     // =========================================================================
     const BUILTIN_PRODUCTS = [
-      { code: "XWS5", name: "新平準終身壽險", category: "主約壽險", type: "number", unit: "萬元", step: 5, min: 0, max: 2000, hint: "身故／完全失能保額" },
-      { code: "HKR5", name: "日安心住院醫療定額", category: "醫療", type: "number", unit: "元", step: 100, min: 0, max: 5000, hint: "30日內住院+看護+出院＝2倍" },
+      { code: "XWS5", name: "新平準終身壽險", category: "主約壽險", type: "number", unit: "萬元", step: 5, min: 5, max: 2000, hint: "身故／完全失能保額" },
+      { code: "HKR5", name: "日安心住院醫療定額", category: "醫療", type: "number", unit: "元", step: 100, min: 100, max: 2000, hint: "30日內住院+看護+出院＝2倍" },
       { code: "HSV",  name: "佳實在實支實付", category: "醫療", type: "select", options: [
           { value: 1, label: "HSV1 (病房1千 / 雜費10萬)" },
           { value: 2, label: "HSV2 (病房2千 / 雜費20萬)" },
           { value: 3, label: "HSV3 (病房3千 / 雜費30萬)" }
         ], hint: "住院病房、手術、雜費實支" },
-      { code: "SJR1", name: "增守護手術險", category: "醫療", type: "number", unit: "元", step: 200, min: 0, max: 3000, hint: "門診／住院手術 1~90 倍" },
-      { code: "CWR3", name: "新終身防癌附約", category: "防癌", type: "number", unit: "單位", step: 1, min: 0, max: 6, hint: "初次1~10萬、住院+療養1800" },
-      { code: "PCC5", name: "溢起防癌終身附約", category: "防癌", type: "number", unit: "單位", step: 1, min: 0, max: 6, hint: "初次0.75~5萬、住院+療養1800" },
-      { code: "SDL",  name: "溢卡安心重大傷病", category: "重傷", type: "number", unit: "萬元", step: 10, min: 0, max: 500, hint: "第1年10%～滿期100%" },
-      { code: "ADG",  name: "享安寶意外身故失能", category: "意外", type: "number", unit: "萬元", step: 50, min: 0, max: 2000, hint: "一般身故／失能5~100%／燒燙10~40%" },
-      { code: "ADH",  name: "骨力勇意外骨折", category: "意外", type: "number", unit: "萬元", step: 10, min: 0, max: 200, hint: "骨折0.75~80%＋關懷2%＋燒燙25%" },
-      { code: "ADM",  name: "安鑫護意外住院", category: "意外", type: "number", unit: "元", step: 500, min: 0, max: 5000, hint: "意外住院日額＋骨折未住院" },
-      { code: "TMR",  name: "享安寶意外醫療實支", category: "意外", type: "number", unit: "萬元", step: 1, min: 0, max: 50, hint: "意外門診／住院實支限額" }
+      { code: "SJR1", name: "增守護手術險", category: "醫療", type: "number", unit: "元", step: 200, min: 800, max: 3000, hint: "門診／住院手術 1~90 倍" },
+      { code: "CWR3", name: "新終身防癌附約", category: "防癌", type: "number", unit: "單位", step: 1, min: 1, max: 3, hint: "初次1~10萬、住院+療養1800" },
+      { code: "PCC5", name: "溢起防癌終身附約", category: "防癌", type: "number", unit: "單位", step: 1, min: 1, max: 6, hint: "初次0.75~5萬、住院+療養1800" },
+      { code: "SDL",  name: "溢卡安心重大傷病", category: "重傷", type: "number", unit: "萬元", step: 10, min: 10, max: 500, hint: "第1年10%～滿期100%" },
+      { code: "ADG",  name: "享安寶意外身故失能", category: "意外", type: "number", unit: "萬元", step: 50, min: 10, max: 2000, hint: "一般身故／失能5~100%／燒燙10~40%" },
+      { code: "ADH",  name: "骨力勇意外骨折", category: "意外", type: "number", unit: "萬元", step: 10, min: 10, max: 200, hint: "骨折0.75~80%＋關懷2%＋燒燙25%" },
+      { code: "ADM",  name: "安鑫護意外住院", category: "意外", type: "number", unit: "元", step: 500, min: 500, max: 2000, hint: "意外住院日額＋骨折未住院" },
+      { code: "TMR",  name: "享安寶意外醫療實支", category: "意外", type: "number", unit: "萬元", step: 1, min: 1, max: 30, hint: "意外門診／住院實支限額" }
     ];
 
     const OVERRIDE_FIELDS = [
@@ -745,7 +744,9 @@
       const customs = includePending
         ? teamConfig.customProducts
         : teamConfig.customProducts.filter(p => p.status !== "pending");
-      return [...BUILTIN_PRODUCTS, ...customs];
+      return [...BUILTIN_PRODUCTS, ...customs].sort((a, b) =>
+        String(a.code).localeCompare(String(b.code), "en")
+      );
     }
 
     function ensureRidersSynced() {
@@ -1285,9 +1286,8 @@
         titleWrap.className = "min-w-0";
         titleWrap.innerHTML = `
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="text-xs font-bold px-1.5 py-0.5 rounded ${isCustom ? "bg-amber-600" : "bg-stone-800"} text-white">${prod.code}</span>
+            <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-stone-800 text-white">${prod.code}</span>
             <span class="text-sm font-semibold text-stone-900 truncate">${prod.name}</span>
-            ${isCustom ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">自訂</span>' : ""}
           </div>
           <div class="text-[11px] text-stone-500 truncate">${prod.hint || ""}</div>
         `;
@@ -1331,9 +1331,28 @@
           inp.value = st.amount;
           inp.disabled = !st.enabled;
           inp.className = "w-20 rounded-lg border border-stone-300 bg-white px-2 py-1 text-right text-sm font-semibold text-stone-900 disabled:bg-stone-100 disabled:text-stone-400 focus:outline-none focus:ring-2 focus:ring-indigo-500";
+          inp.title = `投保範圍：${prod.min ?? 0} ~ ${prod.max ?? 99999} ${prod.unit}`;
           inp.addEventListener("input", () => {
             state.riders[prod.code].amount = Number(inp.value) || 0;
             renderAll();
+          });
+          inp.addEventListener("change", () => {
+            let v = Number(inp.value) || 0;
+            const pMin = Number(prod.min) || 0;
+            const pMax = Number(prod.max) || 99999;
+            if (v > pMax) {
+              v = pMax;
+              inp.value = v;
+              state.riders[prod.code].amount = v;
+              renderAll();
+              showToast(`「${prod.code}」投保上限為 ${pMax} ${prod.unit}，已自動調整`);
+            } else if (v > 0 && pMin > 0 && v < pMin) {
+              v = pMin;
+              inp.value = v;
+              state.riders[prod.code].amount = v;
+              renderAll();
+              showToast(`「${prod.code}」最低投保為 ${pMin} ${prod.unit}，已自動調整`);
+            }
           });
           const unitSpan = document.createElement("span");
           unitSpan.className = "text-xs text-stone-500 w-8";
@@ -1439,6 +1458,9 @@
       document.getElementById("pmName").value = existing ? existing.name : "";
       document.getElementById("pmCategory").value = existing ? existing.category : "醫療";
       document.getElementById("pmUnit").value = existing ? existing.unit : "單位";
+      document.getElementById("pmMin").value = existing && existing.min !== undefined ? existing.min : 1;
+      document.getElementById("pmMax").value = existing && existing.max !== undefined ? existing.max : 100;
+      document.getElementById("pmStep").value = existing && existing.step !== undefined ? existing.step : 1;
       document.getElementById("pmDefaultAmt").value = existing ? (existing.defaultAmt || 1) : 1;
       document.getElementById("pmHint").value = existing ? (existing.hint || "") : "";
 
@@ -1467,16 +1489,19 @@
       });
 
       const unit = document.getElementById("pmUnit").value;
+      const pMin = Math.max(0, Number(document.getElementById("pmMin").value) || 0);
+      const pMax = Math.max(pMin || 1, Number(document.getElementById("pmMax").value) || 99999);
+      const pStep = Math.max(1, Number(document.getElementById("pmStep").value) || (unit === "元" ? 100 : unit === "萬元" ? 10 : 1));
       const prodObj = {
         code,
         name,
         category: document.getElementById("pmCategory").value,
         type: "number",
         unit,
-        step: unit === "元" ? 100 : unit === "萬元" ? 10 : 1,
-        min: 0,
-        max: 99999,
-        defaultAmt: Number(document.getElementById("pmDefaultAmt").value) || 1,
+        step: pStep,
+        min: pMin,
+        max: pMax,
+        defaultAmt: Math.min(pMax, Math.max(pMin, Number(document.getElementById("pmDefaultAmt").value) || pMin || 1)),
         hint: document.getElementById("pmHint").value.trim() || "管理員自訂商品規則",
         isCustom: true,
         status: "approved",
@@ -2038,13 +2063,6 @@
     document.getElementById("btnCancelProduct").addEventListener("click", () => document.getElementById("productModal").classList.add("hidden"));
     document.getElementById("btnSaveProduct").addEventListener("click", saveProductFromModal);
     document.getElementById("btnDeleteProduct").addEventListener("click", deleteCurrentCustomProduct);
-    document.getElementById("btnDownloadTeamHtml").addEventListener("click", downloadTeamPublishHtml);
-    document.getElementById("btnExportProductsJson").addEventListener("click", exportProductsJsonOnly);
-    document.getElementById("btnExportJson").addEventListener("click", exportConfigJson);
-    document.getElementById("inputImportJson").addEventListener("change", e => {
-      importConfigJson(e.target.files[0]);
-      e.target.value = "";
-    });
     document.getElementById("btnSavePasscode").addEventListener("click", () => {
       const np = document.getElementById("inputNewPasscode").value.trim();
       if (np.length < 4) { showToast("新密碼請至少輸入 4 碼", true); return; }
