@@ -1,0 +1,3 @@
+# 在此貼上想額外納入的「停售商品」或「保發中心／Finfo／條款 PDF」網址（每行一個，# 開頭為註解）
+# 範例：
+# https://www.fubon.com/life/product/personal/health/HSY1-HSY2

@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>富邦雙十字保障圖產生器｜建議書一鍵轉 PPTX / PNG</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <!-- 團隊共用規則與商品庫（由管理員更新並匯出發佈版） -->
+  <script id="teamConfigData" type="application/json">
+{
+  "adminPasscode": "0920301927",
+  "options": {
+    "sumSurgery": true,
+    "adhCare": true,
+    "lifeDeath": true,
+    "globalMode": "sum"
+  },
+  "customProducts": []
+}
+  </script>
+  <style>
+    body {
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: #f5f5f4;
+      color: #1c1917;
+    }
+    .svg-shadow {
+      box-shadow: 0 12px 32px -12px rgba(45, 35, 20, 0.22), 0 2px 6px rgba(45, 35, 20, 0.08);
+    }
+    input[type="number"]::-webkit-inner-spin-button {
+      opacity: 0.7;
+    }
+    .toast-enter {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Top Header -->
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-900 text-amber-300 flex items-center justify-center font-bold text-lg shadow-sm">
+          十
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-stone-900 leading-tight">雙十字保障圖產生器</h1>
+            <span id="roleBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 border border-stone-200">
+              夥伴模式
+            </span>
+          </div>
+          <p class="text-xs text-stone-500">富邦人壽建議書自動加總｜可即時預覽並匯出可編輯 PPTX / PNG</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnPresetLuo" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200 transition">
+          範例：Evans (50歲)
+        </button>
+        <button id="btnClearAll" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200 transition">
+          清空重填
+        </button>
+        <button id="btnAdminToggle" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white text-stone-600 hover:bg-stone-100 border border-stone-300 transition flex items-center gap-1">
+          <span id="adminBtnLabel">管理員登入</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin Mode Banner (Visible ONLY when Admin unlocked) -->
+  <div id="adminBanner" class="hidden bg-indigo-950 text-white border-b border-indigo-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-amber-400 text-indigo-950 font-bold text-xs">管理員已解鎖</span>
+        <span class="text-indigo-200">可新增／編輯商品與設定團隊公版預設規則；夥伴僅能於當次頁面暫時微調，關閉即還原公版。</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnOpenAddProduct" type="button"
+          class="px-3 py-1 rounded-lg bg-amber-400 text-indigo-950 font-semibold hover:bg-amber-300 transition">
+          ＋新增商品規則
+        </button>
+        <button id="btnDownloadTeamHtml" type="button"
+          class="px-3 py-1 rounded-lg bg-emerald-500 text-white font-semibold hover:bg-emerald-400 transition">
+          下載團隊發佈版 HTML
+        </button>
+        <button id="btnExportJson" type="button"
+          class="px-2.5 py-1 rounded-lg bg-indigo-800 text-indigo-100 hover:bg-indigo-700 transition">
+          匯出 JSON
+        </button>
+        <label class="px-2.5 py-1 rounded-lg bg-indigo-800 text-indigo-100 hover:bg-indigo-700 transition cursor-pointer">
+          匯入 JSON
+          <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="btnExportProductsJson" type="button"
+          class="px-2.5 py-1 rounded-lg bg-sky-500 text-white font-semibold hover:bg-sky-400 transition">
+          匯出 products.json
+        </button>
+        <button id="btnLockAdmin" type="button"
+          class="px-2.5 py-1 rounded-lg bg-indigo-900 text-indigo-200 hover:bg-indigo-800 border border-indigo-700 transition">
+          鎖定並切回夥伴模式
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Input Controls -->
+    <section class="lg:col-span-5 space-y-4">
+      <!-- Client Info Card -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-stone-800 mb-3 flex items-center gap-2">
+          <span class="w-1.5 h-4 rounded-full bg-indigo-700 inline-block"></span>
+          客戶基本資料
+        </h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputName" class="block text-xs font-medium text-stone-600 mb-1">客戶姓名／稱謂</label>
+            <input id="inputName" type="text" value="Evans" placeholder="輸入姓名"
+              class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="inputAge" class="block text-xs font-medium text-stone-600 mb-1">
+              保險年齡 <span class="text-stone-400">(&lt;15歲自動退還未到期)</span>
+            </label>
+            <input id="inputAge" type="number" min="0" max="100" value="50"
+              class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin-Only Pending Products Review Queue -->
+      <div id="adminPendingCard" class="hidden bg-amber-50/90 rounded-2xl border-2 border-amber-300 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-amber-950 flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-amber-600 inline-block"></span>
+            新商品待審核區（僅管理員可見）
+          </h2>
+          <span id="pendingCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">0 項</span>
+        </div>
+        <p class="text-xs text-amber-800 mb-3">以下為自動抓取並由 AI 試算的新商品，確認倍數無誤後點「核准上線」才會開放給夥伴使用。</p>
+        <div id="pendingListContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- Rider Selection Card -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-stone-800 flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-amber-500 inline-block"></span>
+            建議書商品與保額
+          </h2>
+          <span id="activeCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+            已選 8 項
+          </span>
+        </div>
+
+        <div id="riderListContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Partner Temporary Rule Adjustment (Session-Only, Resets on Close/Reload) -->
+      <div id="partnerRulesCard" class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
+        <button id="btnTogglePartnerRules" type="button"
+          class="w-full flex items-center justify-between text-sm font-bold text-stone-800">
+          <span class="flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-emerald-600 inline-block"></span>
+            本次加總規則微調
+            <span id="partnerRuleBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              公版預設
+            </span>
+          </span>
+          <span id="partnerRulesChevron" class="text-xs font-medium text-indigo-700">展開 ▼</span>
+        </button>
+        <div id="partnerRulesPanel" class="hidden mt-3 pt-3 border-t border-stone-100 space-y-2.5 text-sm">
+          <p class="text-xs text-stone-500">可依個人解說習慣暫時調整本次加總邏輯；<strong>關閉或重整頁面後會自動恢復公版預設</strong>，不影響團隊公版。</p>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="pOptSumSurgery" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-stone-300 text-emerald-700 focus:ring-emerald-500" />
+            <span class="text-stone-700 leading-snug">
+              <strong class="font-semibold text-stone-900">手術上限加總（定額＋實支）</strong>
+              <span class="block text-xs text-stone-500">取消勾選時改採區間極值（僅取單項最低與最高額度）</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="pOptAdhCare" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-stone-300 text-emerald-700 focus:ring-emerald-500" />
+            <span class="text-stone-700 leading-snug">
+              <strong class="font-semibold text-stone-900">骨折計入 ADH 骨折關懷金（保額×2%）</strong>
+              <span class="block text-xs text-stone-500">50 萬保額含 1 萬關懷金；取消後僅計骨折比例金額</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="pOptLifeDeath" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-stone-300 text-emerald-700 focus:ring-emerald-500" />
+            <span class="text-stone-700 leading-snug">
+              <strong class="font-semibold text-stone-900">意外身故併計壽險身故加總</strong>
+              <span class="block text-xs text-stone-500">15 歲以上成人身故合計＝意外險＋所有壽險；取消後僅計意外險身故</span>
+            </span>
+          </label>
+          <div class="pt-1.5">
+            <label for="pOptGlobalMode" class="block text-xs font-bold text-stone-900 mb-1">
+              4. 全圖加總邏輯模式（連動所有項目）
+            </label>
+            <select id="pOptGlobalMode" class="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="sum">全部累加（預設：同類額度全加總，意外／癌症住院併計疾病住院）</option>
+              <option value="separate">分開計算（意外／癌症住院不併計疾病住院，其餘同類累加）</option>
+              <option value="max_only">僅取單項最高（所有項目不跨商品疊加，各格取單一商品最大值）</option>
+              <option value="custom">自訂手寫邏輯（自行輸入加總規則）</option>
+            </select>
+            <div id="pCustomLogicBox" class="hidden mt-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-emerald-900">手寫本次加總邏輯（即時自動換算）</span>
+                <button id="btnClearCustomLogic" type="button" class="text-[11px] text-emerald-700 hover:underline">清空</button>
+              </div>
+              <textarea id="pCustomLogicText" rows="2"
+                placeholder="直接輸入你的規則，例如：意外住院不併疾病、住院不計看護、手術改取極值、身故+50萬"
+                class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-logic-chip="意外住院不併疾病" class="logic-chip px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] text-emerald-800 hover:bg-emerald-100">＋意外住院不併疾病</button>
+                <button type="button" data-logic-chip="癌症住院不併疾病" class="logic-chip px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] text-emerald-800 hover:bg-emerald-100">＋癌症住院不併疾病</button>
+                <button type="button" data-logic-chip="住院不計看護" class="logic-chip px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] text-emerald-800 hover:bg-emerald-100">＋住院不計看護</button>
+                <button type="button" data-logic-chip="手術改取極值" class="logic-chip px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] text-emerald-800 hover:bg-emerald-100">＋手術改取極值</button>
+                <button type="button" data-logic-chip="全圖改取最高" class="logic-chip px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] text-emerald-800 hover:bg-emerald-100">＋全圖改取最高</button>
+              </div>
+              <div id="pCustomLogicParsed" class="text-[11px] text-emerald-800"></div>
+            </div>
+          </div>
+          <!-- Partner Dynamic Add / Remove Rules (Session-Only) -->
+          <div class="pt-3 mt-2 border-t border-stone-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-stone-800">自訂增減規則（僅本次有效）</span>
+              <button id="btnAddPartnerRule" type="button"
+                class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition">
+                ＋新增規則
+              </button>
+            </div>
+            <div id="partnerExtraRulesList" class="space-y-2"></div>
+          </div>
+
+          <div class="pt-1 flex justify-end">
+            <button id="btnResetPartnerRules" type="button"
+              class="text-xs font-medium text-emerald-700 hover:text-emerald-900 underline">
+              恢復公版預設
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin-Only Calculation Rules & Passcode Card (Hidden in Partner Mode) -->
+      <div id="adminRulesCard" class="hidden bg-white rounded-2xl border-2 border-indigo-200 p-4 shadow-sm space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-indigo-950 flex items-center gap-2">
+              <span class="w-1.5 h-4 rounded-full bg-emerald-600 inline-block"></span>
+              公版預設加總規則（僅管理員可修改發佈）
+            </h2>
+          </div>
+          <div class="space-y-2.5 text-sm">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="optSumSurgery" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-stone-300 text-indigo-700 focus:ring-indigo-500" />
+              <span class="text-stone-700 leading-snug">
+                <strong class="font-semibold text-stone-900">手術上限加總（定額＋實支）</strong>
+                <span class="block text-xs text-stone-500">取消勾選時改採區間極值（僅取單項最低與最高額度）</span>
+              </span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="optAdhCare" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-stone-300 text-indigo-700 focus:ring-indigo-500" />
+              <span class="text-stone-700 leading-snug">
+                <strong class="font-semibold text-stone-900">骨折計入 ADH 骨折關懷金（保額×2%）</strong>
+                <span class="block text-xs text-stone-500">50 萬保額含 1 萬關懷金；取消後僅計骨折比例金額</span>
+              </span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="optLifeDeath" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded border-stone-300 text-indigo-700 focus:ring-indigo-500" />
+              <span class="text-stone-700 leading-snug">
+                <strong class="font-semibold text-stone-900">意外身故併計壽險身故加總</strong>
+                <span class="block text-xs text-stone-500">15 歲以上成人身故合計＝意外險＋所有壽險；取消後僅計意外險身故</span>
+              </span>
+            </label>
+            <div class="pt-1.5">
+              <label for="optGlobalMode" class="block text-xs font-bold text-indigo-950 mb-1">
+                4. 公版全圖加總邏輯模式（連動所有項目）
+              </label>
+              <select id="optGlobalMode" class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="sum">全部累加（預設：同類額度全加總，意外／癌症住院併計疾病住院）</option>
+                <option value="separate">分開計算（意外／癌症住院不併計疾病住院，其餘同類累加）</option>
+                <option value="max_only">僅取單項最高（所有項目不跨商品疊加，各格取單一商品最大值）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-stone-100">
+          <label for="inputNewPasscode" class="block text-xs font-bold text-stone-700 mb-1.5">修改管理員密碼</label>
+          <div class="flex gap-2">
+            <input id="inputNewPasscode" type="password" placeholder="輸入新密碼（至少 4 碼）"
+              class="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnSavePasscode" type="button"
+              class="px-3 py-1.5 rounded-lg bg-stone-800 text-white text-xs font-semibold hover:bg-stone-900 transition">
+              更新密碼
+            </button>
+          </div>
+          <p class="text-[11px] text-stone-400 mt-1">修改規則、密碼或新增商品後，點上方「下載團隊發佈版 HTML」即可將最新設定一次更新給所有夥伴。</p>
+        </div>
+      </div>
+
+      <!-- Manual Override Accordion -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
+        <button id="btnToggleOverrides" type="button"
+          class="w-full flex items-center justify-between text-sm font-bold text-stone-800">
+          <span class="flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-purple-600 inline-block"></span>
+            手動微調各格文字（選用）
+          </span>
+          <span id="overrideChevron" class="text-xs font-medium text-indigo-700">展開 ▼</span>
+        </button>
+        <div id="overridePanel" class="hidden mt-3 pt-3 border-t border-stone-100 space-y-2">
+          <p class="text-xs text-stone-500 mb-2">留空則使用系統自動加總值；輸入任何文字可立即覆蓋該格顯示內容。</p>
+          <div id="overrideInputsGrid" class="grid grid-cols-2 gap-2.5"></div>
+          <div class="pt-2 flex justify-end">
+            <button id="btnResetOverrides" type="button"
+              class="text-xs font-medium text-stone-600 hover:text-stone-900 underline">
+              清除所有手動覆蓋
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Preview & Export -->
+    <section class="lg:col-span-7 lg:sticky lg:top-20 space-y-4">
+      <!-- Action Bar -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="text-sm font-bold text-stone-800">即時雙十字預覽（4:3 投影片比例）</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnExportPptx" type="button"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-700 text-white hover:bg-indigo-800 shadow-sm transition flex items-center gap-1.5">
+            <span>下載可編輯 PPTX</span>
+          </button>
+          <button id="btnExportPng" type="button"
+            class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-amber-500 text-white hover:bg-amber-600 shadow-sm transition">
+            下載高解析 PNG
+          </button>
+          <button id="btnCopyText" type="button"
+            class="px-3 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200 transition">
+            複製文字明細
+          </button>
+        </div>
+      </div>
+
+      <!-- Live SVG Preview Container -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-3 sm:p-4 shadow-sm">
+        <div class="w-full overflow-hidden rounded-xl svg-shadow">
+          <svg id="doubleCrossSvg" viewBox="0 0 1000 750" xmlns="http://www.w3.org/2000/svg"
+            class="w-full h-auto block select-none">
+            <!-- Parchment Background & Border -->
+            <rect x="0" y="0" width="1000" height="750" fill="#F4EEDA" />
+            <rect x="24" y="22" width="952" height="706" fill="none" stroke="#DCD1B4" stroke-width="2" />
+
+            <!-- Central Cross Arrows -->
+            <polygon points="500,112 520,144 508,144 508,266 492,266 492,144 480,144" fill="#AD6612" />
+            <polygon points="500,558 520,526 508,526 508,424 492,424 492,526 480,526" fill="#E88B1E" />
+            <polygon points="172,339 204,319 204,331 430,331 430,347 204,347 204,359" fill="#8ECE2A" />
+            <polygon points="816,339 784,319 784,331 570,331 570,347 784,347 784,359" fill="#F5B800" />
+
+            <!-- Four Side Vertical Arrows -->
+            <polygon points="89,148 104,174 95,174 95,266 83,266 83,174 74,174" fill="#F3921A" />
+            <polygon points="89,536 104,510 95,510 95,418 83,418 83,510 74,510" fill="#F3921A" />
+            <polygon points="917,148 932,174 923,174 923,266 911,266 911,174 902,174" fill="#F3921A" />
+            <polygon points="917,536 932,510 923,510 923,418 911,418 911,510 902,510" fill="#F3921A" />
+
+            <!-- Center Circle -->
+            <circle cx="500" cy="339" r="76" fill="#D9B6F2" />
+            <text id="svgClientName" x="500" y="349" text-anchor="middle" fill="#2B1699"
+              font-size="28" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">Evans</text>
+
+            <!-- Axis Labels -->
+            <text x="500" y="80" text-anchor="middle" fill="#8C6A43" font-size="38" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">父母</text>
+
+            <text x="89" y="92" text-anchor="middle" fill="#D49A00" font-size="31" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">小疾病</text>
+            <text x="89" y="352" text-anchor="middle" fill="#D49A00" font-size="36" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">疾病</text>
+            <text x="89" y="610" text-anchor="middle" fill="#D49A00" font-size="31" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">大疾病</text>
+
+            <text x="911" y="92" text-anchor="middle" fill="#D49A00" font-size="31" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">小意外</text>
+            <text x="911" y="352" text-anchor="middle" fill="#D49A00" font-size="36" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">意外</text>
+            <text x="911" y="610" text-anchor="middle" fill="#D49A00" font-size="31" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">大意外</text>
+
+            <!-- Bottom Stack -->
+            <text x="500" y="598" text-anchor="middle" fill="#2B1699" font-size="27" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">長期照護或失能</text>
+            <text x="500" y="652" text-anchor="middle" fill="#8C6A43" font-size="34" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">配偶/子女</text>
+            <text x="500" y="706" text-anchor="middle" fill="#2B1699" font-size="31" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">失能或重疾豁免</text>
+
+            <!-- QUADRANT 1: 小疾病 -->
+            <text x="165" y="122" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">住院</text>
+            <text id="svg_hosp" x="315" y="122" fill="#52483E" font-size="28" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">5000</text>
+
+            <text x="165" y="194" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">手術</text>
+            <text x="244" y="168" fill="#2B1699" font-size="23" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">門診</text>
+            <text id="svg_surgOut" x="315" y="168" fill="#52483E" font-size="24" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">2000~11.6萬</text>
+
+            <text x="244" y="216" fill="#2B1699" font-size="23" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">住院</text>
+            <text id="svg_surgIn" x="315" y="216" fill="#52483E" font-size="24" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">2200~64萬</text>
+
+            <text x="165" y="276" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">雜費</text>
+            <text id="svg_misc" x="315" y="276" fill="#52483E" font-size="28" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">30萬</text>
+
+            <!-- QUADRANT 2: 小意外 -->
+            <text x="602" y="122" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">門診</text>
+            <text id="svg_accOut" x="706" y="122" fill="#52483E" font-size="28" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">10萬</text>
+
+            <text x="602" y="196" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">骨折</text>
+            <text id="svg_fracture" x="706" y="196" fill="#52483E" font-size="27" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">1.7萬~47萬</text>
+
+            <text x="602" y="276" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">住院</text>
+            <text id="svg_accHosp" x="706" y="276" fill="#52483E" font-size="28" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">7000</text>
+
+            <!-- QUADRANT 3: 大疾病 -->
+            <text x="165" y="394" fill="#2B1699" font-size="27" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">重疾/重傷</text>
+            <text id="svg_ci" x="328" y="394" fill="#52483E" font-size="25" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif"></text>
+
+            <text x="165" y="486" fill="#2B1699" font-size="28" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">癌症</text>
+            <text x="244" y="432" fill="#2B1699" font-size="23" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">初次</text>
+            <text id="svg_cancerInit" x="328" y="432" fill="#52483E" font-size="24" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif"></text>
+
+            <text x="244" y="466" fill="#2B1699" font-size="23" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">住院</text>
+            <text id="svg_cancerHosp" x="328" y="466" fill="#52483E" font-size="24" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif"></text>
+
+            <text x="244" y="500" fill="#2B1699" font-size="23" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">手術</text>
+            <text id="svg_cancerSurg" x="328" y="500" fill="#52483E" font-size="24" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif"></text>
+
+            <text x="244" y="534" fill="#2B1699" font-size="23" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">化放</text>
+            <text id="svg_cancerChemo" x="328" y="534" fill="#52483E" font-size="24" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif"></text>
+
+            <text x="244" y="568" fill="#2B1699" font-size="23" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">新式</text>
+            <text id="svg_cancerNew" x="328" y="568" fill="#52483E" font-size="24" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif"></text>
+
+            <!-- QUADRANT 4: 大意外 -->
+            <text x="602" y="410" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">身故</text>
+            <text id="svg_death" x="706" y="410" fill="#52483E" font-size="27" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">260萬</text>
+
+            <text x="602" y="472" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">失能</text>
+            <text id="svg_disability" x="706" y="472" fill="#52483E" font-size="27" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">12.5~250萬</text>
+
+            <text x="688" y="534" text-anchor="end" fill="#2B1699" font-size="27" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">重大燒燙</text>
+            <text id="svg_burn" x="706" y="534" fill="#52483E" font-size="27" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">20~92.5萬</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Breakdown Verification Table -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-sm font-bold text-stone-800">逐項加總核對明細</h2>
+          <span class="text-xs text-stone-400">依團隊鎖定規則自動換算</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-500">
+                <th class="py-2 pr-3 font-semibold w-20">區塊</th>
+                <th class="py-2 pr-3 font-semibold w-24">項目</th>
+                <th class="py-2 pr-3 font-semibold w-28">顯示額度</th>
+                <th class="py-2 font-semibold">加總依據</th>
+              </tr>
+            </thead>
+            <tbody id="breakdownBody" class="divide-y divide-stone-100 text-stone-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal 1: Admin Login -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200">
+      <h3 class="text-base font-bold text-stone-900 mb-1">管理員身份驗證</h3>
+      <p class="text-xs text-stone-500 mb-4">僅供版主維護商品規則與團隊換算邏輯。</p>
+      <input id="inputAdminPass" type="password" placeholder="請輸入管理員密碼"
+        class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <p id="adminPassError" class="hidden text-xs text-red-600 mb-2">密碼不正確，請重試。</p>
+      <div class="flex justify-end gap-2 mt-3">
+        <button id="btnCancelLogin" type="button"
+          class="px-3.5 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200">
+          取消
+        </button>
+        <button id="btnSubmitLogin" type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-700 text-white hover:bg-indigo-800">
+          解鎖管理模式
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Add / Edit Custom Product Rule (Admin Only) -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl border border-stone-200">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <h3 id="productModalTitle" class="text-base font-bold text-stone-900">新增富邦商品規則</h3>
+          <p class="text-xs text-stone-500">填寫「每 1 單位（或每 1 元／每 1 萬元）保額」對應的各項理賠金額（單位：元），留 0 表示無此給付。</p>
+        </div>
+        <button id="btnCloseProductModal" type="button" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">×</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">商品代號 *</label>
+            <input id="pmCode" type="text" placeholder="例：HSY1"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-stone-600 mb-1">商品名稱 *</label>
+            <input id="pmName" type="text" placeholder="例：全鑫一年期住院醫療"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">分類</label>
+            <select id="pmCategory" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm bg-white">
+              <option value="醫療">醫療</option>
+              <option value="防癌">防癌</option>
+              <option value="重傷">重傷</option>
+              <option value="意外">意外</option>
+              <option value="主約壽險">主約壽險</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">輸入單位</label>
+            <select id="pmUnit" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm bg-white">
+              <option value="單位">單位</option>
+              <option value="元">元</option>
+              <option value="萬元">萬元</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">預設保額</label>
+            <input id="pmDefaultAmt" type="number" value="1" min="0"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-stone-600 mb-1">簡短說明（顯示於清單下方）</label>
+            <input id="pmHint" type="text" placeholder="例：住院3000、雜費20萬"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-xs text-amber-900">
+          提示：以下欄位皆填「<strong>每輸入 1（元／萬元／單位）</strong>所對應的<strong>新台幣元數</strong>」。例如單位選「元」且住院日額＋看護＋療養＝保額×2，就在「疾病住院」填 <strong>2</strong>；若單位選「萬元」且意外身故＝保額，就在「身故」填 <strong>10000</strong>。
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl border border-stone-200 space-y-2">
+            <div class="font-bold text-indigo-900">小疾病（每 1 單位貢獻元數）</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label>住院日額(含看護療養)<input id="pm_hosp" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>住院雜費<input id="pm_misc" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>門診手術(下限)<input id="pm_surgOutMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>門診手術(上限)<input id="pm_surgOutMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>住院手術(下限)<input id="pm_surgInMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>住院手術(上限)<input id="pm_surgInMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl border border-stone-200 space-y-2">
+            <div class="font-bold text-indigo-900">小意外（每 1 單位貢獻元數）</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label>意外門診實支<input id="pm_accOut" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>意外住院日額<input id="pm_accHosp" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>骨折(下限)<input id="pm_fracMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>骨折(上限)<input id="pm_fracMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl border border-stone-200 space-y-2">
+            <div class="font-bold text-indigo-900">大疾病（每 1 單位貢獻元數）</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label>重疾/重傷(下限)<input id="pm_ciMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>重疾/重傷(上限)<input id="pm_ciMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症初次(下限)<input id="pm_cInitMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症初次(上限)<input id="pm_cInitMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症住院(含療養)<input id="pm_cHosp" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症化放(日額)<input id="pm_cChemo" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症手術(下限)<input id="pm_cSurgMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症手術(上限)<input id="pm_cSurgMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl border border-stone-200 space-y-2">
+            <div class="font-bold text-indigo-900">大意外（每 1 單位貢獻元數）</div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="col-span-2">身故(元)<input id="pm_death" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>失能(下限)<input id="pm_disMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>失能(上限)<input id="pm_disMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>重大燒燙(下限)<input id="pm_burnMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>重大燒燙(上限)<input id="pm_burnMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-stone-200 flex items-center justify-between">
+        <button id="btnDeleteProduct" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50">
+          刪除此自訂商品
+        </button>
+        <div class="flex gap-2 ml-auto">
+          <button id="btnCancelProduct" type="button"
+            class="px-4 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200">
+            取消
+          </button>
+          <button id="btnSaveProduct" type="button"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-700 text-white hover:bg-indigo-800">
+            儲存商品規則
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 pointer-events-none space-y-2"></div>
+
+  <script>
+    // =========================================================================
+    // 1. BUILT-IN PRODUCT CATALOG (Grounded Fubon Life Rules)
+    // =========================================================================
+    const BUILTIN_PRODUCTS = [
+      { code: "XWS5", name: "新平準終身壽險", category: "主約壽險", type: "number", unit: "萬元", step: 5, min: 0, max: 2000, hint: "身故／完全失能保額" },
+      { code: "HKR5", name: "日安心住院醫療定額", category: "醫療", type: "number", unit: "元", step: 100, min: 0, max: 5000, hint: "30日內住院+看護+出院＝2倍" },
+      { code: "HSV",  name: "佳實在實支實付", category: "醫療", type: "select", options: [
+          { value: 1, label: "HSV1 (病房1千 / 雜費10萬)" },
+          { value: 2, label: "HSV2 (病房2千 / 雜費20萬)" },
+          { value: 3, label: "HSV3 (病房3千 / 雜費30萬)" }
+        ], hint: "住院病房、手術、雜費實支" },
+      { code: "SJR1", name: "增守護手術險", category: "醫療", type: "number", unit: "元", step: 200, min: 0, max: 3000, hint: "門診／住院手術 1~90 倍" },
+      { code: "CWR3", name: "新終身防癌附約", category: "防癌", type: "number", unit: "單位", step: 1, min: 0, max: 6, hint: "初次1~10萬、住院+療養1800" },
+      { code: "PCC5", name: "溢起防癌終身附約", category: "防癌", type: "number", unit: "單位", step: 1, min: 0, max: 6, hint: "初次0.75~5萬、住院+療養1800" },
+      { code: "SDL",  name: "溢卡安心重大傷病", category: "重傷", type: "number", unit: "萬元", step: 10, min: 0, max: 500, hint: "第1年10%～滿期100%" },
+      { code: "ADG",  name: "享安寶意外身故失能", category: "意外", type: "number", unit: "萬元", step: 50, min: 0, max: 2000, hint: "一般身故／失能5~100%／燒燙10~40%" },
+      { code: "ADH",  name: "骨力勇意外骨折", category: "意外", type: "number", unit: "萬元", step: 10, min: 0, max: 200, hint: "骨折0.75~80%＋關懷2%＋燒燙25%" },
+      { code: "ADM",  name: "安鑫護意外住院", category: "意外", type: "number", unit: "元", step: 500, min: 0, max: 5000, hint: "意外住院日額＋骨折未住院" },
+      { code: "TMR",  name: "享安寶意外醫療實支", category: "意外", type: "number", unit: "萬元", step: 1, min: 0, max: 50, hint: "意外門診／住院實支限額" }
+    ];
+
+    const OVERRIDE_FIELDS = [
+      { key: "hosp", label: "小疾病｜住院" },
+      { key: "surgOut", label: "小疾病｜門診手術" },
+      { key: "surgIn", label: "小疾病｜住院手術" },
+      { key: "misc", label: "小疾病｜雜費" },
+      { key: "accOut", label: "小意外｜門診" },
+      { key: "fracture", label: "小意外｜骨折" },
+      { key: "accHosp", label: "小意外｜住院" },
+      { key: "ci", label: "大疾病｜重疾/重傷" },
+      { key: "cancerInit", label: "大疾病｜癌症初次" },
+      { key: "cancerHosp", label: "大疾病｜癌症住院" },
+      { key: "cancerSurg", label: "大疾病｜癌症手術" },
+      { key: "cancerChemo", label: "大疾病｜癌症化放" },
+      { key: "cancerNew", label: "大疾病｜癌症新式" },
+      { key: "death", label: "大意外｜身故" },
+      { key: "disability", label: "大意外｜失能" },
+      { key: "burn", label: "大意外｜重大燒燙" }
+    ];
+
+    const HSV_PLANS = {
+      1: { room: 1000, misc: 100000, surgOut: 15000, surgInMin: 1600, surgInMax: 200000 },
+      2: { room: 2000, misc: 200000, surgOut: 20000, surgInMin: 2400, surgInMax: 300000 },
+      3: { room: 3000, misc: 300000, surgOut: 25000, surgInMin: 3200, surgInMax: 400000 }
+    };
+
+    const RULE_INPUT_KEYS = [
+      "hosp", "misc", "surgOutMin", "surgOutMax", "surgInMin", "surgInMax",
+      "accOut", "accHosp", "fracMin", "fracMax",
+      "ciMin", "ciMax", "cInitMin", "cInitMax", "cHosp", "cChemo", "cSurgMin", "cSurgMax",
+      "death", "disMin", "disMax", "burnMin", "burnMax"
+    ];
+
+    // =========================================================================
+    // 2. TEAM CONFIG (Admin-Governed) & SESSION STATE
+    // =========================================================================
+    function loadEmbeddedConfig() {
+      try {
+        const raw = document.getElementById("teamConfigData").textContent;
+        const parsed = JSON.parse(raw);
+        return {
+          adminPasscode: String(parsed.adminPasscode || "0920301927"),
+          options: Object.assign({ sumSurgery: true, adhCare: true, lifeDeath: true, globalMode: "sum" }, parsed.options || {}),
+          customProducts: Array.isArray(parsed.customProducts) ? parsed.customProducts : []
+        };
+      } catch (e) {
+        return { adminPasscode: "0920301927", options: { sumSurgery: true, adhCare: true, lifeDeath: true, globalMode: "sum" }, customProducts: [] };
+      }
+    }
+
+    let teamConfig = loadEmbeddedConfig();
+    let sessionOptions = Object.assign({}, teamConfig.options);
+    let sessionExtraRules = [];
+    let sessionCustomLogicText = "";
+    let isAdmin = false;
+    let editingCustomCode = null;
+
+    function cloneDeep(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function buildDefaultEvansState() {
+      const riders = {
+        XWS5: { enabled: true, amount: 10 },
+        HKR5: { enabled: true, amount: 1000 },
+        HSV:  { enabled: true, amount: 3 },
+        SJR1: { enabled: true, amount: 1000 },
+        CWR3: { enabled: false, amount: 1 },
+        PCC5: { enabled: false, amount: 2 },
+        SDL:  { enabled: false, amount: 50 },
+        ADG:  { enabled: true, amount: 200 },
+        ADH:  { enabled: true, amount: 50 },
+        ADM:  { enabled: true, amount: 2000 },
+        TMR:  { enabled: true, amount: 10 }
+      };
+      teamConfig.customProducts.forEach(cp => {
+        riders[cp.code] = { enabled: false, amount: cp.defaultAmt || 1 };
+      });
+      return { clientName: "Evans", clientAge: 50, riders, overrides: {} };
+    }
+
+    let state = buildDefaultEvansState();
+
+    function getAllProducts(includePending = false) {
+      const customs = includePending
+        ? teamConfig.customProducts
+        : teamConfig.customProducts.filter(p => p.status !== "pending");
+      return [...BUILTIN_PRODUCTS, ...customs];
+    }
+
+    function ensureRidersSynced() {
+      getAllProducts().forEach(p => {
+        if (!state.riders[p.code]) {
+          state.riders[p.code] = { enabled: false, amount: p.defaultAmt || (p.type === "select" ? 3 : 1) };
+        }
+      });
+    }
+
+    function persistAdminDraft() {
+      try {
+        localStorage.setItem("fubon_dc_team_config_v4", JSON.stringify(teamConfig));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. FORMATTING & CALCULATION ENGINE
+    // =========================================================================
+    function fmtNum(val) {
+      if (!val || val <= 0) return "";
+      if (val >= 10000) {
+        const wan = Math.round((val / 10000) * 100) / 100;
+        return `${wan}萬`;
+      }
+      return `${Math.round(val)}`;
+    }
+
+    function fmtRange(minVal, maxVal) {
+      if (!maxVal || maxVal <= 0) return "";
+      if (!minVal || minVal <= 0 || minVal === maxVal) return fmtNum(maxVal);
+      if (minVal >= 10000 && maxVal >= 10000) {
+        const minW = Math.round((minVal / 10000) * 100) / 100;
+        const maxW = Math.round((maxVal / 10000) * 100) / 100;
+        return `${minW}~${maxW}萬`;
+      }
+      return `${fmtNum(minVal)}~${fmtNum(maxVal)}`;
+    }
+
+    function getAmt(code) {
+      const r = state.riders[code];
+      if (!r || !r.enabled) return 0;
+      const n = Number(r.amount);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function parseCustomLogic(rawText) {
+      const t = (rawText || "").trim();
+      const flags = {
+        noAccMerge: /意外住院不併|意外不併|意外分開|分開計算/.test(t),
+        noCancerMerge: /癌症住院不併|癌症不併|癌症分開|分開計算/.test(t),
+        noHkr5Extra: /不計看護|不含看護|住院只看日額|不加看護|不計出院/.test(t),
+        surgMaxOnly: /手術不累加|手術改取極值|手術取極值|手術取最高/.test(t),
+        allMaxOnly: /全圖改取最高|全部取最高|僅取單項最高|全部不累加/.test(t),
+        inlineOps: []
+      };
+      // Parse inline math like "身故+50萬", "住院-500", "骨折+2萬"
+      const fieldAliases = [
+        ["門診手術", "surgOut"], ["住院手術", "surgIn"], ["意外門診", "accOut"],
+        ["意外住院", "accHosp"], ["癌症初次", "cancerInit"], ["癌症住院", "cancerHosp"],
+        ["癌症手術", "cancerSurg"], ["癌症化放", "cancerChemo"], ["重大燒燙", "burn"],
+        ["燒燙傷", "burn"], ["重疾", "ci"], ["重傷", "ci"],
+        ["住院", "hosp"], ["雜費", "misc"], ["骨折", "fracture"],
+        ["身故", "death"], ["失能", "disability"]
+      ];
+      const regex = /([\u4e00-\u9fa5]+)\s*([+＋\-－])\s*(\d+(?:\.\d+)?)\s*(萬)?/g;
+      let m;
+      while ((m = regex.exec(t)) !== null) {
+        const namePart = m[1];
+        const op = (m[2] === "-" || m[2] === "－") ? "sub" : "add";
+        const amt = Number(m[3]) || 0;
+        const unit = m[4] === "萬" ? "wan" : "yuan";
+        const matched = fieldAliases.find(([alias]) => namePart.includes(alias));
+        if (matched && amt > 0) {
+          flags.inlineOps.push({ field: matched[1], op, amount: amt, unit, note: "手寫公式" });
+        }
+      }
+      return flags;
+    }
+
+    function computeValues() {
+      const opts = sessionOptions;
+      const mode = opts.globalMode || "sum";
+      const customFlags = mode === "custom" ? parseCustomLogic(sessionCustomLogicText) : null;
+      const isMaxOnly = mode === "max_only" || (customFlags ? customFlags.allMaxOnly : false);
+      const mergeAccHosp = mode === "sum" || (customFlags ? !customFlags.noAccMerge : false);
+      const mergeCancerHosp = mode === "sum" || (customFlags ? !customFlags.noCancerMerge : false);
+      const hkr5Mult = (customFlags && customFlags.noHkr5Extra) ? 1 : 2;
+      const sumSurgFlag = (customFlags && customFlags.surgMaxOnly) ? false : opts.sumSurgery;
+
+      const xws5 = getAmt("XWS5");
+      const hkr5 = getAmt("HKR5");
+      const hsvPlan = getAmt("HSV");
+      const hsv = HSV_PLANS[hsvPlan] || null;
+      const sjr1 = getAmt("SJR1");
+      const cwr3 = getAmt("CWR3");
+      const pcc5 = getAmt("PCC5");
+      const sdl  = getAmt("SDL");
+      const adg  = getAmt("ADG");
+      const adh  = getAmt("ADH");
+      const adm  = getAmt("ADM");
+      const tmr  = getAmt("TMR");
+
+      const activeCustom = teamConfig.customProducts
+        .map(cp => ({ cp, amt: getAmt(cp.code) }))
+        .filter(x => x.amt > 0);
+
+      const breakdown = [];
+      const res = {};
+
+      // Helper to aggregate either by summing or taking single-item max
+      function aggScalar(items) {
+        if (!items.length) return 0;
+        return isMaxOnly ? Math.max(...items.map(i => i.v)) : items.reduce((a, b) => a + b.v, 0);
+      }
+      function aggRange(items, forceSum) {
+        if (!items.length) return [0, 0];
+        if (forceSum && !isMaxOnly) {
+          return [
+            items.reduce((a, b) => a + b.min, 0),
+            items.reduce((a, b) => a + b.max, 0)
+          ];
+        }
+        const mins = items.filter(i => i.min > 0).map(i => i.min);
+        return [mins.length ? Math.min(...mins) : 0, Math.max(...items.map(i => i.max))];
+      }
+
+      // 1. 小疾病 - 住院
+      const hospItems = [];
+      if (hkr5 > 0) hospItems.push({ v: hkr5 * hkr5Mult, label: hkr5Mult === 2 ? `HKR5 ${hkr5}×2（住院+看護+療養=${hkr5 * 2}）` : `HKR5 僅住院日額 ${hkr5}` });
+      if (hsv) hospItems.push({ v: hsv.room, label: `HSV${hsvPlan} 病房費 ${hsv.room}` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const v = (cp.rules.hosp || 0) * amt;
+        if (v > 0) hospItems.push({ v, label: `${cp.code} ${Math.round(v)}` });
+      });
+      const diseaseHosp = aggScalar(hospItems);
+      res.hosp = diseaseHosp > 0 ? `${Math.round(diseaseHosp)}` : "";
+      if (diseaseHosp > 0) {
+        breakdown.push({
+          group: "小疾病", item: "住院", key: "hosp",
+          formula: hospItems.map(i => i.label).join(isMaxOnly ? " / 取最高 → " : " ＋ ")
+        });
+      }
+
+      // 2. 小疾病 - 門診手術
+      const outItems = [];
+      if (hkr5 > 0) outItems.push({ min: hkr5, max: hkr5, label: `HKR5 ${hkr5}` });
+      if (sjr1 > 0) outItems.push({ min: sjr1, max: sjr1 * 90, label: `SJR1 ${fmtRange(sjr1, sjr1 * 90)}` });
+      if (hsv) outItems.push({ min: 0, max: hsv.surgOut, label: `HSV${hsvPlan} 實支上限 ${fmtNum(hsv.surgOut)}` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const mn = (cp.rules.surgOutMin || 0) * amt, mx = (cp.rules.surgOutMax || 0) * amt;
+        if (mx > 0) outItems.push({ min: mn, max: mx, label: `${cp.code} ${fmtRange(mn, mx)}` });
+      });
+      const [surgOutMin, surgOutMax] = aggRange(outItems, sumSurgFlag);
+      res.surgOut = fmtRange(surgOutMin, surgOutMax);
+      if (res.surgOut) {
+        breakdown.push({
+          group: "小疾病", item: "門診手術", key: "surgOut",
+          formula: outItems.map(i => i.label).join((sumSurgFlag && !isMaxOnly) ? " ＋ " : " / 取極值 ")
+        });
+      }
+
+      // 3. 小疾病 - 住院手術
+      const inItems = [];
+      if (hkr5 > 0) inItems.push({ min: hkr5 * 1.2, max: hkr5 * 150, label: `HKR5 ${fmtRange(hkr5 * 1.2, hkr5 * 150)}` });
+      if (sjr1 > 0) inItems.push({ min: sjr1, max: sjr1 * 90, label: `SJR1 ${fmtRange(sjr1, sjr1 * 90)}` });
+      if (hsv) inItems.push({ min: (sumSurgFlag && !isMaxOnly) ? 0 : hsv.surgInMin, max: hsv.surgInMax, label: `HSV${hsvPlan} 實支上限 ${fmtNum(hsv.surgInMax)}` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const mn = (cp.rules.surgInMin || 0) * amt, mx = (cp.rules.surgInMax || 0) * amt;
+        if (mx > 0) inItems.push({ min: mn, max: mx, label: `${cp.code} ${fmtRange(mn, mx)}` });
+      });
+      let [surgInMin, surgInMax] = aggRange(inItems, sumSurgFlag);
+      if (sumSurgFlag && !isMaxOnly && hsv && hkr5 === 0 && sjr1 === 0 && surgInMin === 0) surgInMin = hsv.surgInMin;
+      res.surgIn = fmtRange(surgInMin, surgInMax);
+      if (res.surgIn) {
+        breakdown.push({
+          group: "小疾病", item: "住院手術", key: "surgIn",
+          formula: inItems.map(i => i.label).join((sumSurgFlag && !isMaxOnly) ? " ＋ " : " / 取極值 ")
+        });
+      }
+
+      // 4. 小疾病 - 雜費
+      const miscItems = [];
+      if (hsv) miscItems.push({ v: hsv.misc, label: `HSV${hsvPlan} 1-30日雜費上限 ${fmtNum(hsv.misc)}` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const v = (cp.rules.misc || 0) * amt;
+        if (v > 0) miscItems.push({ v, label: `${cp.code} ${fmtNum(v)}` });
+      });
+      const miscTotal = aggScalar(miscItems);
+      res.misc = miscTotal > 0 ? fmtNum(miscTotal) : "";
+      if (miscTotal > 0) {
+        breakdown.push({ group: "小疾病", item: "雜費", key: "misc", formula: miscItems.map(i => i.label).join(isMaxOnly ? " / 取最高 " : " ＋ ") });
+      }
+
+      // 5. 小意外 - 門診
+      const accOutItems = [];
+      if (tmr > 0) accOutItems.push({ v: tmr * 10000, label: `TMR 意外實支 ${tmr}萬` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const v = (cp.rules.accOut || 0) * amt;
+        if (v > 0) accOutItems.push({ v, label: `${cp.code} ${fmtNum(v)}` });
+      });
+      const accOutTotal = aggScalar(accOutItems);
+      res.accOut = accOutTotal > 0 ? fmtNum(accOutTotal) : "";
+      if (accOutTotal > 0) {
+        breakdown.push({ group: "小意外", item: "門診", key: "accOut", formula: accOutItems.map(i => i.label).join(isMaxOnly ? " / 取最高 " : " ＋ ") });
+      }
+
+      // 6. 小意外 - 骨折
+      const fracItems = [];
+      if (adm > 0) fracItems.push({ min: adm * 1.75, max: adm * 30, label: `ADM ${fmtRange(adm * 1.75, adm * 30)}` });
+      if (adh > 0) {
+        const bMin = adh * 10000 * 0.0075, bMax = adh * 10000 * 0.8;
+        const care = opts.adhCare ? adh * 10000 * 0.02 : 0;
+        fracItems.push({
+          min: bMin + care, max: bMax + care,
+          label: `ADH 骨折 ${fmtRange(bMin, bMax)}` + (care > 0 ? ` ＋ 關懷金 ${fmtNum(care)}` : "")
+        });
+      }
+      activeCustom.forEach(({ cp, amt }) => {
+        const mn = (cp.rules.fracMin || 0) * amt, mx = (cp.rules.fracMax || 0) * amt;
+        if (mx > 0) fracItems.push({ min: mn, max: mx, label: `${cp.code} ${fmtRange(mn, mx)}` });
+      });
+      const [fracMin, fracMax] = aggRange(fracItems, true);
+      if (fracMax > 0) {
+        if (fracMin >= 10000 && fracMax >= 10000) {
+          const minW = Math.round((fracMin / 10000) * 10) / 10;
+          const maxW = Math.round((fracMax / 10000) * 100) / 100;
+          res.fracture = `${minW}萬~${maxW}萬`;
+        } else {
+          res.fracture = fmtRange(fracMin, fracMax);
+        }
+        breakdown.push({ group: "小意外", item: "骨折", key: "fracture", formula: fracItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") });
+      } else {
+        res.fracture = "";
+      }
+
+      // 7. 小意外 - 住院
+      const accHospItems = [];
+      if (mergeAccHosp && diseaseHosp > 0) accHospItems.push({ v: diseaseHosp, label: `疾病住院 ${Math.round(diseaseHosp)}` });
+      if (adm > 0) accHospItems.push({ v: adm, label: `ADM 意外住院 ${adm}` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const v = (cp.rules.accHosp || 0) * amt;
+        if (v > 0) accHospItems.push({ v, label: `${cp.code} ${Math.round(v)}` });
+      });
+      const accHosp = aggScalar(accHospItems);
+      res.accHosp = accHosp > 0 ? `${Math.round(accHosp)}` : "";
+      if (accHosp > 0) {
+        breakdown.push({ group: "小意外", item: "住院", key: "accHosp", formula: accHospItems.map(i => i.label).join(isMaxOnly ? " / 取最高 " : " ＋ ") });
+      }
+
+      // 8. 大疾病 - 重疾/重傷
+      const ciItems = [];
+      if (sdl > 0) ciItems.push({ min: sdl * 1000, max: sdl * 10000, label: `SDL ${sdl}萬（10%~100%）` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const mn = (cp.rules.ciMin || 0) * amt, mx = (cp.rules.ciMax || 0) * amt;
+        if (mx > 0) ciItems.push({ min: mn, max: mx, label: `${cp.code} ${fmtRange(mn, mx)}` });
+      });
+      const [ciMin, ciMax] = aggRange(ciItems, true);
+      res.ci = fmtRange(ciMin, ciMax);
+      if (res.ci) breakdown.push({ group: "大疾病", item: "重疾/重傷", key: "ci", formula: ciItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") });
+
+      // 9. 大疾病 - 癌症
+      const cInitItems = [], cHospItems = [], cSurgItems = [], cChemoItems = [];
+      if (cwr3 > 0) {
+        cInitItems.push({ min: cwr3 * 10000, max: cwr3 * 100000, label: `CWR3 ${cwr3}單位 (${fmtRange(cwr3 * 10000, cwr3 * 100000)})` });
+        cHospItems.push({ v: cwr3 * 1800, label: `CWR3 ${cwr3 * 1800}` });
+        cSurgItems.push({ min: cwr3 * 3000, max: cwr3 * 20000, label: `CWR3 ${fmtRange(cwr3 * 3000, cwr3 * 20000)}` });
+        cChemoItems.push({ v: cwr3 * 1000, label: `CWR3 ${cwr3 * 1000}` });
+      }
+      if (pcc5 > 0) {
+        cInitItems.push({ min: pcc5 * 7500, max: pcc5 * 50000, label: `PCC5 ${pcc5}單位 (${fmtRange(pcc5 * 7500, pcc5 * 50000)})` });
+        cHospItems.push({ v: pcc5 * 1800, label: `PCC5 ${pcc5 * 1800}` });
+        cSurgItems.push({ min: pcc5 * 2250, max: pcc5 * 15000, label: `PCC5 ${fmtRange(pcc5 * 2250, pcc5 * 15000)}` });
+        cChemoItems.push({ v: pcc5 * 1000, label: `PCC5 ${pcc5 * 1000}` });
+      }
+      activeCustom.forEach(({ cp, amt }) => {
+        const imn = (cp.rules.cInitMin || 0) * amt, imx = (cp.rules.cInitMax || 0) * amt;
+        if (imx > 0) cInitItems.push({ min: imn, max: imx, label: `${cp.code} ${fmtRange(imn, imx)}` });
+        const ch = (cp.rules.cHosp || 0) * amt;
+        if (ch > 0) cHospItems.push({ v: ch, label: `${cp.code} ${Math.round(ch)}` });
+        const smn = (cp.rules.cSurgMin || 0) * amt, smx = (cp.rules.cSurgMax || 0) * amt;
+        if (smx > 0) cSurgItems.push({ min: smn, max: smx, label: `${cp.code} ${fmtRange(smn, smx)}` });
+        const cm = (cp.rules.cChemo || 0) * amt;
+        if (cm > 0) cChemoItems.push({ v: cm, label: `${cp.code} ${Math.round(cm)}` });
+      });
+
+      let cInitMin = 0, cInitMax = 0;
+      if (cInitItems.length > 0) {
+        if (sdl > 0) cInitItems.push({ min: 0, max: sdl * 10000, label: `SDL 重度含癌 ${sdl}萬` });
+        [cInitMin, cInitMax] = aggRange(cInitItems, true);
+        res.cancerInit = fmtRange(cInitMin, cInitMax);
+        breakdown.push({ group: "大疾病", item: "癌症初次", key: "cancerInit", formula: cInitItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") });
+      } else {
+        res.cancerInit = "";
+      }
+
+      let cHospExtra = cHospItems.length > 0 ? 1 : 0;
+      if (cHospItems.length > 0) {
+        if (mergeCancerHosp && diseaseHosp > 0) cHospItems.unshift({ v: diseaseHosp, label: `疾病住院 ${Math.round(diseaseHosp)}` });
+        const tot = aggScalar(cHospItems);
+        cHospExtra = tot - (mergeCancerHosp ? diseaseHosp : 0);
+        res.cancerHosp = `${Math.round(tot)}`;
+        breakdown.push({ group: "大疾病", item: "癌症住院", key: "cancerHosp", formula: cHospItems.map(i => i.label).join(isMaxOnly ? " / 取最高 " : " ＋ ") });
+      } else {
+        res.cancerHosp = "";
+      }
+
+      const [cSurgMin, cSurgMax] = aggRange(cSurgItems, true);
+      if (cSurgMax > 0) {
+        res.cancerSurg = fmtRange(cSurgMin, cSurgMax);
+        breakdown.push({ group: "大疾病", item: "癌症手術", key: "cancerSurg", formula: cSurgItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") });
+      } else {
+        res.cancerSurg = "";
+      }
+
+      const cChemo = aggScalar(cChemoItems);
+      if (cChemo > 0) {
+        res.cancerChemo = `${Math.round(cChemo)}`;
+        breakdown.push({ group: "大疾病", item: "癌症化放", key: "cancerChemo", formula: cChemoItems.map(i => i.label).join(isMaxOnly ? " / 取最高 " : " ＋ ") });
+      } else {
+        res.cancerChemo = "";
+      }
+      res.cancerNew = "";
+
+      // 10. 大意外 - 身故 (任何「主約壽險」類商品皆受 opts.lifeDeath 控制)
+      const deathItems = [];
+      if (opts.lifeDeath && xws5 > 0) deathItems.push({ v: xws5 * 10000, label: `壽險 ${xws5}萬 (${xws5 > 0 ? "XWS5" : ""})` });
+      if (adg > 0) deathItems.push({ v: adg * 10000, label: `ADG 一般意外 ${adg}萬` });
+      if (adh > 0) deathItems.push({ v: adh * 10000, label: `ADH 一般意外 ${adh}萬` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const v = (cp.rules.death || 0) * amt;
+        if (v > 0) {
+          const isLifeProd = cp.category === "主約壽險";
+          if (!isLifeProd || opts.lifeDeath) {
+            deathItems.push({ v, label: `${isLifeProd ? "壽險 " : ""}${cp.code} ${fmtNum(v)}` });
+          }
+        }
+      });
+      const deathTotal = aggScalar(deathItems);
+      if (state.clientAge < 15) {
+        res.death = deathTotal > 0 ? "退還未到期" : "";
+        if (res.death) breakdown.push({ group: "大意外", item: "身故", key: "death", formula: "未滿 15 歲法定限制：退還未到期保費／喪葬費" });
+      } else {
+        res.death = deathTotal > 0 ? fmtNum(deathTotal) : "";
+        if (deathTotal > 0) breakdown.push({ group: "大意外", item: "身故", key: "death", formula: deathItems.map(i => i.label).join(isMaxOnly ? " / 取最高 " : " ＋ ") });
+      }
+
+      // 11. 大意外 - 失能
+      const disItems = [];
+      if (adg > 0) disItems.push({ min: adg * 500, max: adg * 10000, label: `ADG ${fmtRange(adg * 500, adg * 10000)}` });
+      if (adh > 0) disItems.push({ min: adh * 500, max: adh * 10000, label: `ADH ${fmtRange(adh * 500, adh * 10000)}` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const mn = (cp.rules.disMin || 0) * amt, mx = (cp.rules.disMax || 0) * amt;
+        if (mx > 0) disItems.push({ min: mn, max: mx, label: `${cp.code} ${fmtRange(mn, mx)}` });
+      });
+      const [disMin, disMax] = aggRange(disItems, true);
+      res.disability = fmtRange(disMin, disMax);
+      if (res.disability) breakdown.push({ group: "大意外", item: "失能", key: "disability", formula: disItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") + "（1–11級）" });
+
+      // 12. 大意外 - 重大燒燙傷
+      const burnItems = [];
+      if (adg > 0) burnItems.push({ min: adg * 1000, max: adg * 4000, label: `ADG ${fmtRange(adg * 1000, adg * 4000)}` });
+      if (adh > 0) burnItems.push({ min: adh * 2500, max: adh * 2500, label: `ADH ${fmtNum(adh * 2500)}` });
+      activeCustom.forEach(({ cp, amt }) => {
+        const mn = (cp.rules.burnMin || 0) * amt, mx = (cp.rules.burnMax || 0) * amt;
+        if (mx > 0) burnItems.push({ min: mn, max: mx, label: `${cp.code} ${fmtRange(mn, mx)}` });
+      });
+      let burnMin = 0, burnMax = 0;
+      if (burnItems.length > 0) {
+        if (isMaxOnly) {
+          [burnMin, burnMax] = aggRange(burnItems, false);
+        } else {
+          burnMin = adg > 0 ? adg * 1000 : Math.min(...burnItems.filter(i => i.min > 0).map(i => i.min));
+          burnMax = burnItems.reduce((a, b) => a + b.max, 0);
+        }
+      }
+      res.burn = burnMax > 0 ? fmtRange(burnMin, burnMax) : "";
+      if (res.burn) breakdown.push({ group: "大意外", item: "重大燒燙", key: "burn", formula: burnItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") });
+
+      // Apply Partner Session-Only Extra Rules (+ / - adjustments)
+      const SINGLE_NUM_KEYS = new Set(["hosp", "misc", "accOut", "accHosp", "cancerHosp", "cancerChemo", "death"]);
+      const RANGE_KEYS = new Set(["surgOut", "surgIn", "fracture", "ci", "cancerInit", "cancerSurg", "disability", "burn"]);
+      const numStore = {
+        hosp: [diseaseHosp, diseaseHosp],
+        surgOut: [surgOutMin, surgOutMax],
+        surgIn: [surgInMin, surgInMax],
+        misc: [miscTotal, miscTotal],
+        accOut: [accOutTotal, accOutTotal],
+        fracture: [fracMin, fracMax],
+        accHosp: [accHosp, accHosp],
+        ci: [ciMin, ciMax],
+        cancerInit: [cInitMin, cInitMax],
+        cancerHosp: [cHospItems.length > 0 ? Number(res.cancerHosp || 0) : 0, cHospItems.length > 0 ? Number(res.cancerHosp || 0) : 0],
+        cancerSurg: [cSurgMin, cSurgMax],
+        cancerChemo: [cChemo, cChemo],
+        death: [state.clientAge < 15 ? 0 : deathTotal, state.clientAge < 15 ? 0 : deathTotal],
+        disability: [disMin, disMax],
+        burn: [burnMin, burnMax]
+      };
+
+      const allExtraRules = customFlags ? [...customFlags.inlineOps, ...sessionExtraRules] : sessionExtraRules;
+      allExtraRules.forEach(rule => {
+        if (!rule.enabled) return;
+        const rawAmt = Number(rule.amount) || 0;
+        if (rawAmt <= 0) return;
+        const delta = (rule.op === "sub" ? -1 : 1) * rawAmt * (rule.unit === "wan" ? 10000 : 1);
+        const k = rule.field;
+        if (!numStore[k]) return;
+        if (k === "death" && state.clientAge < 15) return;
+
+        numStore[k][0] = Math.max(0, numStore[k][0] + delta);
+        numStore[k][1] = Math.max(0, numStore[k][1] + delta);
+
+        const [mn, mx] = numStore[k];
+        if (SINGLE_NUM_KEYS.has(k)) {
+          if (k === "hosp" || k === "accHosp" || k === "cancerHosp" || k === "cancerChemo") {
+            res[k] = mx > 0 ? `${Math.round(mx)}` : "";
+          } else {
+            res[k] = mx > 0 ? fmtNum(mx) : "";
+          }
+        } else if (RANGE_KEYS.has(k)) {
+          res[k] = fmtRange(mn, mx);
+        }
+
+        const labelText = `${rule.op === "sub" ? "－" : "＋"} ${rule.note ? rule.note + " " : "自訂微調 "}${fmtNum(Math.abs(delta))}`;
+        const existingRow = breakdown.find(b => b.key === k);
+        if (existingRow) {
+          existingRow.formula += ` ${labelText}`;
+        } else {
+          const fMeta = OVERRIDE_FIELDS.find(f => f.key === k);
+          const parts = fMeta ? fMeta.label.split("｜") : ["自訂", k];
+          breakdown.push({ group: parts[0], item: parts[1] || k, key: k, formula: labelText.replace(/^＋\s*/, "") });
+        }
+      });
+
+      const finalVals = {};
+      for (const f of OVERRIDE_FIELDS) {
+        const ov = (state.overrides[f.key] || "").trim();
+        finalVals[f.key] = ov !== "" ? ov : (res[f.key] || "");
+      }
+
+      return { values: finalVals, breakdown };
+    }
+
+    // =========================================================================
+    // 4. UI RENDERING
+    // =========================================================================
+    function buildPendingQueue() {
+      const card = document.getElementById("adminPendingCard");
+      const list = document.getElementById("pendingListContainer");
+      const badge = document.getElementById("pendingCountBadge");
+      const pendings = teamConfig.customProducts.filter(p => p.status === "pending");
+      badge.textContent = `${pendings.length} 項`;
+      if (!isAdmin || pendings.length === 0) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      list.innerHTML = "";
+      pendings.forEach(prod => {
+        const div = document.createElement("div");
+        div.className = "rounded-xl bg-white border border-amber-200 p-3 space-y-2 text-xs";
+        div.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold px-1.5 py-0.5 rounded bg-amber-600 text-white">${prod.code}</span>
+              <span class="font-bold text-stone-900 ml-1">${prod.name}</span>
+              <span class="text-stone-500 ml-1">(${prod.category} / ${prod.unit})</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" class="btn-edit-pending px-2 py-1 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-100 font-medium">檢查/編輯</button>
+              <button type="button" class="btn-approve-pending px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 font-semibold">核准上線</button>
+            </div>
+          </div>
+          <div class="text-[11px] text-stone-600">${prod.aiNote || prod.hint || "AI 自動解析待確認"}</div>
+        `;
+        div.querySelector(".btn-edit-pending").addEventListener("click", () => openProductModal(prod));
+        div.querySelector(".btn-approve-pending").addEventListener("click", () => {
+          prod.status = "approved";
+          persistAdminDraft();
+          buildPendingQueue();
+          buildRiderControls();
+          renderAll();
+          showToast(`已核准「${prod.code} ${prod.name}」上線給夥伴使用`);
+        });
+        list.appendChild(div);
+      });
+    }
+
+    function exportProductsJsonOnly() {
+      const payload = {
+        updatedAt: new Date().toISOString(),
+        options: teamConfig.options,
+        customProducts: teamConfig.customProducts
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "products.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("已匯出 products.json（上傳至網站目錄即可同步全團隊）");
+    }
+
+    function buildRiderControls() {
+      ensureRidersSynced();
+      const container = document.getElementById("riderListContainer");
+      container.innerHTML = "";
+
+      getAllProducts().forEach(prod => {
+        const st = state.riders[prod.code];
+        const isCustom = !!prod.isCustom;
+        const row = document.createElement("div");
+        row.className = `rounded-xl border p-2.5 transition ${
+          st.enabled ? "bg-indigo-50/40 border-indigo-200" : "bg-stone-50/70 border-stone-200 opacity-80"
+        }`;
+
+        const top = document.createElement("div");
+        top.className = "flex items-center justify-between gap-2";
+
+        const leftLabel = document.createElement("label");
+        leftLabel.className = "flex items-center gap-2 cursor-pointer min-w-0 flex-1";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = st.enabled;
+        cb.className = "h-4 w-4 rounded border-stone-300 text-indigo-700 focus:ring-indigo-500 shrink-0";
+        cb.addEventListener("change", () => {
+          state.riders[prod.code].enabled = cb.checked;
+          buildRiderControls();
+          renderAll();
+        });
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "min-w-0";
+        titleWrap.innerHTML = `
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-bold px-1.5 py-0.5 rounded ${isCustom ? "bg-amber-600" : "bg-stone-800"} text-white">${prod.code}</span>
+            <span class="text-sm font-semibold text-stone-900 truncate">${prod.name}</span>
+            ${isCustom ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">自訂</span>' : ""}
+          </div>
+          <div class="text-[11px] text-stone-500 truncate">${prod.hint || ""}</div>
+        `;
+        leftLabel.appendChild(cb);
+        leftLabel.appendChild(titleWrap);
+
+        const rightCtrl = document.createElement("div");
+        rightCtrl.className = "flex items-center gap-1.5 shrink-0";
+
+        if (isCustom && isAdmin) {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.textContent = "編輯";
+          editBtn.className = "text-[11px] px-2 py-1 rounded-md bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-medium";
+          editBtn.addEventListener("click", () => openProductModal(prod));
+          rightCtrl.appendChild(editBtn);
+        }
+
+        if (prod.type === "select") {
+          const sel = document.createElement("select");
+          sel.disabled = !st.enabled;
+          sel.className = "rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-medium text-stone-800 disabled:bg-stone-100 disabled:text-stone-400";
+          prod.options.forEach(opt => {
+            const o = document.createElement("option");
+            o.value = opt.value;
+            o.textContent = opt.label;
+            if (Number(st.amount) === opt.value) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.addEventListener("change", () => {
+            state.riders[prod.code].amount = Number(sel.value);
+            renderAll();
+          });
+          rightCtrl.appendChild(sel);
+        } else {
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = prod.min || 0;
+          inp.max = prod.max || 99999;
+          inp.step = prod.step || 1;
+          inp.value = st.amount;
+          inp.disabled = !st.enabled;
+          inp.className = "w-20 rounded-lg border border-stone-300 bg-white px-2 py-1 text-right text-sm font-semibold text-stone-900 disabled:bg-stone-100 disabled:text-stone-400 focus:outline-none focus:ring-2 focus:ring-indigo-500";
+          inp.addEventListener("input", () => {
+            state.riders[prod.code].amount = Number(inp.value) || 0;
+            renderAll();
+          });
+          const unitSpan = document.createElement("span");
+          unitSpan.className = "text-xs text-stone-500 w-8";
+          unitSpan.textContent = prod.unit;
+          rightCtrl.appendChild(inp);
+          rightCtrl.appendChild(unitSpan);
+        }
+
+        top.appendChild(leftLabel);
+        top.appendChild(rightCtrl);
+        row.appendChild(top);
+        container.appendChild(row);
+      });
+    }
+
+    function buildOverrideInputs() {
+      const grid = document.getElementById("overrideInputsGrid");
+      grid.innerHTML = "";
+      OVERRIDE_FIELDS.forEach(f => {
+        const wrap = document.createElement("div");
+        const lbl = document.createElement("label");
+        lbl.className = "block text-[11px] font-medium text-stone-600 mb-0.5";
+        lbl.textContent = f.label;
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = state.overrides[f.key] || "";
+        inp.placeholder = "自動計算";
+        inp.className = "w-full rounded-lg border border-stone-300 px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500";
+        inp.addEventListener("input", () => {
+          state.overrides[f.key] = inp.value;
+          renderAll();
+        });
+        wrap.appendChild(lbl);
+        wrap.appendChild(inp);
+        grid.appendChild(wrap);
+      });
+    }
+
+    function syncAdminUI() {
+      document.getElementById("adminBanner").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminRulesCard").classList.toggle("hidden", !isAdmin);
+      buildPendingQueue();
+      const badge = document.getElementById("roleBadge");
+      const btnLabel = document.getElementById("adminBtnLabel");
+      if (isAdmin) {
+        badge.textContent = "管理員模式";
+        badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-900 text-amber-300 border border-indigo-800";
+        btnLabel.textContent = "鎖定管理員";
+      } else {
+        badge.textContent = "夥伴模式";
+        badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 border border-stone-200";
+        btnLabel.textContent = "管理員登入";
+      }
+      buildRiderControls();
+    }
+
+    function renderAll() {
+      const { values, breakdown } = computeValues();
+
+      const activeCount = getAllProducts().filter(p => state.riders[p.code] && state.riders[p.code].enabled).length;
+      document.getElementById("activeCountBadge").textContent = `已選 ${activeCount} 項`;
+
+      const nameEl = document.getElementById("svgClientName");
+      const displayName = (state.clientName || "客戶姓名").trim();
+      nameEl.textContent = displayName;
+      nameEl.setAttribute("font-size", displayName.length >= 5 ? "23" : displayName.length === 4 ? "25" : "28");
+
+      for (const f of OVERRIDE_FIELDS) {
+        const el = document.getElementById(`svg_${f.key}`);
+        if (el) el.textContent = values[f.key] || "";
+      }
+
+      const tbody = document.getElementById("breakdownBody");
+      tbody.innerHTML = "";
+      if (breakdown.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-stone-400">請於左側勾選建議書商品與保額，右側將自動加總</td></tr>`;
+      } else {
+        breakdown.forEach(row => {
+          const val = values[row.key] || "";
+          const isOverridden = (state.overrides[row.key] || "").trim() !== "";
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="py-2 pr-3 font-semibold text-stone-500">${row.group}</td>
+            <td class="py-2 pr-3 font-semibold text-indigo-900">${row.item}</td>
+            <td class="py-2 pr-3 font-bold text-stone-900">${val}${isOverridden ? ' <span class="text-[10px] text-purple-600 font-normal">(手動)</span>' : ""}</td>
+            <td class="py-2 text-stone-600">${row.formula}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. ADMIN PRODUCT MODAL & TEAM PUBLISH
+    // =========================================================================
+    function openProductModal(existing = null) {
+      editingCustomCode = existing ? existing.code : null;
+      document.getElementById("productModalTitle").textContent = existing ? `編輯商品規則：${existing.code}` : "新增富邦商品規則";
+      document.getElementById("btnDeleteProduct").classList.toggle("hidden", !existing);
+
+      document.getElementById("pmCode").value = existing ? existing.code : "";
+      document.getElementById("pmCode").disabled = !!existing;
+      document.getElementById("pmName").value = existing ? existing.name : "";
+      document.getElementById("pmCategory").value = existing ? existing.category : "醫療";
+      document.getElementById("pmUnit").value = existing ? existing.unit : "單位";
+      document.getElementById("pmDefaultAmt").value = existing ? (existing.defaultAmt || 1) : 1;
+      document.getElementById("pmHint").value = existing ? (existing.hint || "") : "";
+
+      RULE_INPUT_KEYS.forEach(k => {
+        document.getElementById(`pm_${k}`).value = existing && existing.rules ? (existing.rules[k] || 0) : 0;
+      });
+      document.getElementById("productModal").classList.remove("hidden");
+    }
+
+    function saveProductFromModal() {
+      const code = document.getElementById("pmCode").value.trim().toUpperCase();
+      const name = document.getElementById("pmName").value.trim();
+      if (!code || !name) {
+        showToast("請填寫商品代號與商品名稱", true);
+        return;
+      }
+      if (!editingCustomCode && getAllProducts().some(p => p.code === code)) {
+        showToast(`商品代號「${code}」已存在，請使用不同代號`, true);
+        return;
+      }
+
+      const rules = {};
+      RULE_INPUT_KEYS.forEach(k => {
+        const v = Number(document.getElementById(`pm_${k}`).value);
+        rules[k] = Number.isFinite(v) && v > 0 ? v : 0;
+      });
+
+      const unit = document.getElementById("pmUnit").value;
+      const prodObj = {
+        code,
+        name,
+        category: document.getElementById("pmCategory").value,
+        type: "number",
+        unit,
+        step: unit === "元" ? 100 : unit === "萬元" ? 10 : 1,
+        min: 0,
+        max: 99999,
+        defaultAmt: Number(document.getElementById("pmDefaultAmt").value) || 1,
+        hint: document.getElementById("pmHint").value.trim() || "管理員自訂商品規則",
+        isCustom: true,
+        status: "approved",
+        rules
+      };
+
+      if (editingCustomCode) {
+        const idx = teamConfig.customProducts.findIndex(p => p.code === editingCustomCode);
+        if (idx >= 0) {
+          prodObj.status = teamConfig.customProducts[idx].status || "approved";
+          teamConfig.customProducts[idx] = prodObj;
+        }
+      } else {
+        teamConfig.customProducts.push(prodObj);
+        state.riders[code] = { enabled: true, amount: prodObj.defaultAmt };
+      }
+
+      persistAdminDraft();
+      document.getElementById("productModal").classList.add("hidden");
+      buildPendingQueue();
+      buildRiderControls();
+      renderAll();
+      showToast(`已儲存商品「${code} ${name}」並立即套用`);
+    }
+
+    function deleteCurrentCustomProduct() {
+      if (!editingCustomCode) return;
+      teamConfig.customProducts = teamConfig.customProducts.filter(p => p.code !== editingCustomCode);
+      delete state.riders[editingCustomCode];
+      persistAdminDraft();
+      document.getElementById("productModal").classList.add("hidden");
+      buildPendingQueue();
+      buildRiderControls();
+      renderAll();
+      showToast(`已刪除自訂商品「${editingCustomCode}」`);
+    }
+
+    function downloadTeamPublishHtml() {
+      // Embed the latest teamConfig directly into #teamConfigData and download a clean partner-ready HTML file
+      const cfgScript = document.getElementById("teamConfigData");
+      cfgScript.textContent = "\n" + JSON.stringify(teamConfig, null, 2) + "\n  ";
+
+      const cloneDoc = document.documentElement.cloneNode(true);
+      // Reset live DOM state in the cloned export so partners always open cleanly in locked Partner Mode
+      const cloneBanner = cloneDoc.querySelector("#adminBanner");
+      if (cloneBanner) cloneBanner.classList.add("hidden");
+      const cloneAdminCard = cloneDoc.querySelector("#adminRulesCard");
+      if (cloneAdminCard) cloneAdminCard.classList.add("hidden");
+      const cloneLogin = cloneDoc.querySelector("#adminLoginModal");
+      if (cloneLogin) cloneLogin.classList.add("hidden");
+      const cloneProd = cloneDoc.querySelector("#productModal");
+      if (cloneProd) cloneProd.classList.add("hidden");
+      const clonePR = cloneDoc.querySelector("#partnerRulesPanel");
+      if (clonePR) clonePR.classList.add("hidden");
+      const cloneToast = cloneDoc.querySelector("#toastContainer");
+      if (cloneToast) cloneToast.innerHTML = "";
+
+      const htmlStr = "<!DOCTYPE html>\n" + cloneDoc.outerHTML;
+      const blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "double_cross_team_publish.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("已下載團隊發佈版 HTML（直接覆蓋上傳即可讓全團隊同步最新規則）");
+    }
+
+    function exportConfigJson() {
+      const blob = new Blob([JSON.stringify(teamConfig, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fubon_double_cross_rules.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("已匯出團隊商品規則備份 JSON");
+    }
+
+    function importConfigJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== "object") throw new Error("格式不正確");
+          if (parsed.options) teamConfig.options = Object.assign(teamConfig.options, parsed.options);
+          if (Array.isArray(parsed.customProducts)) teamConfig.customProducts = parsed.customProducts;
+          if (parsed.adminPasscode) teamConfig.adminPasscode = String(parsed.adminPasscode);
+          sessionOptions = Object.assign({}, teamConfig.options);
+          persistAdminDraft();
+          syncStaticInputs();
+          buildRiderControls();
+          renderAll();
+          showToast(`已成功匯入規則庫（含 ${teamConfig.customProducts.length} 項自訂商品）`);
+        } catch (err) {
+          showToast("匯入失敗：JSON 檔案格式不正確", true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 6. TOAST & EXPORTS (PPTX / PNG / TEXT)
+    // =========================================================================
+    function showToast(msg, isError = false) {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = `toast-enter px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg pointer-events-auto ${
+        isError ? "bg-red-600 text-white" : "bg-stone-900 text-white"
+      }`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function exportPptx() {
+      if (typeof PptxGenJS === "undefined") {
+        showToast("PPTX 匯出模組載入中，請稍候再試", true);
+        return;
+      }
+      try {
+        const { values, breakdown } = computeValues();
+        const clientName = (state.clientName || "客戶").trim();
+        const pptx = new PptxGenJS();
+        pptx.defineLayout({ name: "STD43", width: 10, height: 7.5 });
+        pptx.layout = "STD43";
+        pptx.title = `${clientName} 雙十字保障圖`;
+
+        const slide = pptx.addSlide();
+        slide.background = { color: "F4EEDA" };
+
+        slide.addShape(pptx.ShapeType.rect, { x: 0.24, y: 0.22, w: 9.52, h: 7.06, fill: { type: "none" }, line: { color: "DCD1B4", width: 1.25 } });
+        slide.addShape(pptx.ShapeType.upArrow, { x: 4.82, y: 1.12, w: 0.36, h: 1.52, fill: { color: "AD6612" }, line: { type: "none" } });
+        slide.addShape(pptx.ShapeType.downArrow, { x: 4.82, y: 4.26, w: 0.36, h: 1.32, fill: { color: "E88B1E" }, line: { type: "none" } });
+        slide.addShape(pptx.ShapeType.leftArrow, { x: 1.72, y: 3.20, w: 2.58, h: 0.38, fill: { color: "8ECE2A" }, line: { type: "none" } });
+        slide.addShape(pptx.ShapeType.rightArrow, { x: 5.70, y: 3.20, w: 2.46, h: 0.38, fill: { color: "F5B800" }, line: { type: "none" } });
+
+        slide.addShape(pptx.ShapeType.upArrow, { x: 0.74, y: 1.48, w: 0.30, h: 1.18, fill: { color: "F3921A" }, line: { type: "none" } });
+        slide.addShape(pptx.ShapeType.downArrow, { x: 0.74, y: 4.18, w: 0.30, h: 1.18, fill: { color: "F3921A" }, line: { type: "none" } });
+        slide.addShape(pptx.ShapeType.upArrow, { x: 9.02, y: 1.48, w: 0.30, h: 1.18, fill: { color: "F3921A" }, line: { type: "none" } });
+        slide.addShape(pptx.ShapeType.downArrow, { x: 9.02, y: 4.18, w: 0.30, h: 1.18, fill: { color: "F3921A" }, line: { type: "none" } });
+
+        slide.addShape(pptx.ShapeType.ellipse, { x: 4.24, y: 2.63, w: 1.52, h: 1.52, fill: { color: "D9B6F2" }, line: { type: "none" } });
+        slide.addText(clientName, {
+          x: 4.24, y: 2.63, w: 1.52, h: 1.52, align: "center", valign: "middle",
+          fontFace: "Microsoft JhengHei", fontSize: clientName.length >= 5 ? 18 : 22, bold: true, color: "2B1699", margin: 2
+        });
+
+        const addTxt = (txt, x, y, w, h, opts = {}) => {
+          slide.addText(txt || "", {
+            x, y, w, h, fontFace: "Microsoft JhengHei", fontSize: opts.size || 20,
+            bold: !!opts.bold, color: opts.color || "52483E", align: opts.align || "left", valign: "middle", margin: 1
+          });
+        };
+
+        addTxt("父母", 4.10, 0.36, 1.80, 0.62, { size: 30, bold: true, color: "8C6A43", align: "center" });
+        addTxt("小疾病", 0.24, 0.56, 1.30, 0.52, { size: 24, bold: true, color: "D49A00", align: "center" });
+        addTxt("疾病", 0.28, 3.10, 1.22, 0.56, { size: 28, bold: true, color: "D49A00", align: "center" });
+        addTxt("大疾病", 0.24, 5.72, 1.30, 0.52, { size: 24, bold: true, color: "D49A00", align: "center" });
+        addTxt("小意外", 8.46, 0.56, 1.30, 0.52, { size: 24, bold: true, color: "D49A00", align: "center" });
+        addTxt("意外", 8.52, 3.10, 1.22, 0.56, { size: 28, bold: true, color: "D49A00", align: "center" });
+        addTxt("大意外", 8.46, 5.72, 1.30, 0.52, { size: 24, bold: true, color: "D49A00", align: "center" });
+        addTxt("長期照護或失能", 3.20, 5.66, 3.60, 0.44, { size: 21, bold: true, color: "2B1699", align: "center" });
+        addTxt("配偶/子女", 3.40, 6.14, 3.20, 0.52, { size: 26, bold: true, color: "8C6A43", align: "center" });
+        addTxt("失能或重疾豁免", 3.00, 6.72, 4.00, 0.48, { size: 24, bold: true, color: "2B1699", align: "center" });
+
+        addTxt("住院", 1.60, 0.90, 0.90, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt(values.hosp, 3.12, 0.90, 1.70, 0.46, { size: 21 });
+        addTxt("手術", 1.60, 1.62, 0.85, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt("門診", 2.42, 1.40, 0.70, 0.40, { size: 18, bold: true, color: "2B1699" });
+        addTxt(values.surgOut, 3.12, 1.40, 1.70, 0.40, { size: 18 });
+        addTxt("住院", 2.42, 1.88, 0.70, 0.40, { size: 18, bold: true, color: "2B1699" });
+        addTxt(values.surgIn, 3.12, 1.88, 1.70, 0.40, { size: 18 });
+        addTxt("雜費", 1.60, 2.44, 0.90, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt(values.misc, 3.12, 2.44, 1.70, 0.46, { size: 21 });
+
+        addTxt("門診", 5.98, 0.90, 0.92, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt(values.accOut, 7.02, 0.90, 1.90, 0.46, { size: 21 });
+        addTxt("骨折", 5.98, 1.64, 0.92, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt(values.fracture, 7.02, 1.64, 1.95, 0.46, { size: 20 });
+        addTxt("住院", 5.98, 2.44, 0.92, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt(values.accHosp, 7.02, 2.44, 1.90, 0.46, { size: 21 });
+
+        addTxt("重疾/重傷", 1.60, 3.64, 1.65, 0.44, { size: 21, bold: true, color: "2B1699" });
+        addTxt(values.ci, 3.26, 3.64, 1.50, 0.44, { size: 19 });
+        addTxt("癌症", 1.60, 4.56, 0.82, 0.44, { size: 21, bold: true, color: "2B1699" });
+        [["初次", values.cancerInit, 4.06], ["住院", values.cancerHosp, 4.40], ["手術", values.cancerSurg, 4.74], ["化放", values.cancerChemo, 5.08], ["新式", values.cancerNew, 5.42]].forEach(([lbl, val, y]) => {
+          addTxt(lbl, 2.42, y, 0.72, 0.34, { size: 18, bold: true, color: "2B1699" });
+          addTxt(val, 3.26, y, 1.50, 0.34, { size: 18 });
+        });
+
+        addTxt("身故", 5.98, 3.80, 0.92, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt(values.death, 7.02, 3.80, 1.90, 0.46, { size: 21 });
+        addTxt("失能", 5.98, 4.42, 0.92, 0.46, { size: 22, bold: true, color: "2B1699" });
+        addTxt(values.disability, 7.02, 4.42, 1.95, 0.46, { size: 20 });
+        addTxt("重大燒燙", 5.32, 5.04, 1.58, 0.46, { size: 21, bold: true, color: "2B1699", align: "right" });
+        addTxt(values.burn, 7.02, 5.04, 1.95, 0.46, { size: 20 });
+
+        const noteLines = breakdown.map(b => `${b.group}-${b.item}：${values[b.key]}（${b.formula}）`);
+        slide.addNotes(`${clientName}（${state.clientAge}歲）雙十字保障加總明細：\n` + noteLines.join("\n"));
+
+        pptx.writeFile({ fileName: `${clientName}_雙十字保障圖.pptx` });
+        showToast(`已下載「${clientName}_雙十字保障圖.pptx」`);
+      } catch (err) {
+        showToast("匯出 PPTX 時發生錯誤：" + (err.message || err), true);
+      }
+    }
+
+    function exportPng() {
+      const svgEl = document.getElementById("doubleCrossSvg");
+      const svgStr = new XMLSerializer().serializeToString(svgEl);
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 2000;
+        canvas.height = 1500;
+        canvas.getContext("2d").drawImage(img, 0, 0, 2000, 1500);
+        URL.revokeObjectURL(url);
+        const clientName = (state.clientName || "客戶").trim();
+        const link = document.createElement("a");
+        link.download = `${clientName}_雙十字保障圖.png`;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast(`已下載「${clientName}_雙十字保障圖.png」`);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); showToast("匯出 PNG 失敗，請重試", true); };
+      img.src = url;
+    }
+
+    function copyTextSummary() {
+      const { values, breakdown } = computeValues();
+      const clientName = (state.clientName || "客戶").trim();
+      const lines = [`【${clientName}（${state.clientAge}歲）雙十字保障總覽】`];
+      breakdown.forEach(b => lines.push(`• ${b.group}｜${b.item}：${values[b.key]}（${b.formula}）`));
+      const text = lines.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("已複製文字明細到剪貼簿")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("已複製文字明細到剪貼簿"); }
+      catch (e) { showToast("無法存取剪貼簿", true); }
+      ta.remove();
+    }
+
+    // =========================================================================
+    // 7. EVENT WIRING & INIT
+    // =========================================================================
+    function updateCustomLogicHint() {
+      const hintEl = document.getElementById("pCustomLogicParsed");
+      if (!hintEl) return;
+      if ((sessionOptions.globalMode || "sum") !== "custom") { hintEl.textContent = ""; return; }
+      const f = parseCustomLogic(sessionCustomLogicText);
+      const active = [];
+      if (f.allMaxOnly) active.push("全圖取單項最高");
+      if (f.noAccMerge) active.push("意外住院不併疾病");
+      if (f.noCancerMerge) active.push("癌症住院不併疾病");
+      if (f.noHkr5Extra) active.push("住院不計看護/療養");
+      if (f.surgMaxOnly) active.push("手術改取極值");
+      f.inlineOps.forEach(op => active.push(`${op.field}${op.op === "sub" ? "-" : "+"}${op.amount}${op.unit === "wan" ? "萬" : "元"}`));
+      hintEl.textContent = active.length ? `已套用手寫邏輯：${active.join("、")}` : "提示：可點上方快速標籤或直接手寫規則（例如：意外住院不併疾病、身故+50萬）";
+    }
+
+    function updatePartnerRuleBadge() {
+      const hasExtra = sessionExtraRules.some(r => r.enabled && Number(r.amount) > 0);
+      const same =
+        !hasExtra &&
+        !!sessionOptions.sumSurgery === !!teamConfig.options.sumSurgery &&
+        !!sessionOptions.adhCare === !!teamConfig.options.adhCare &&
+        !!sessionOptions.lifeDeath === !!teamConfig.options.lifeDeath &&
+        (sessionOptions.globalMode || "sum") === (teamConfig.options.globalMode || "sum");
+      const badge = document.getElementById("partnerRuleBadge");
+      if (same) {
+        badge.textContent = "公版預設";
+        badge.className = "text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+      } else {
+        badge.textContent = "本次已自訂";
+        badge.className = "text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300";
+      }
+    }
+
+    function buildPartnerExtraRules() {
+      const list = document.getElementById("partnerExtraRulesList");
+      list.innerHTML = "";
+      if (sessionExtraRules.length === 0) {
+        list.innerHTML = '<div class="text-xs text-stone-400 py-1">尚未新增額外規則，點右上方「＋新增規則」即可加減任一欄位額度。</div>';
+        return;
+      }
+
+      const adjustableFields = OVERRIDE_FIELDS.filter(f => f.key !== "cancerNew");
+      sessionExtraRules.forEach((rule, idx) => {
+        const row = document.createElement("div");
+        row.className = "rounded-xl border border-stone-200 bg-stone-50/80 p-2 space-y-1.5 text-xs";
+
+        const top = document.createElement("div");
+        top.className = "flex items-center gap-1.5 flex-wrap";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !!rule.enabled;
+        cb.className = "h-3.5 w-3.5 rounded border-stone-300 text-emerald-700";
+        cb.addEventListener("change", () => {
+          rule.enabled = cb.checked;
+          updatePartnerRuleBadge();
+          renderAll();
+        });
+
+        const selField = document.createElement("select");
+        selField.className = "rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-800 flex-1 min-w-[110px]";
+        adjustableFields.forEach(f => {
+          const o = document.createElement("option");
+          o.value = f.key;
+          o.textContent = f.label;
+          if (rule.field === f.key) o.selected = true;
+          selField.appendChild(o);
+        });
+        selField.addEventListener("change", () => { rule.field = selField.value; renderAll(); });
+
+        const selOp = document.createElement("select");
+        selOp.className = "rounded-lg border border-stone-300 bg-white px-1.5 py-1 text-xs font-bold text-stone-800";
+        [{ v: "add", t: "＋增加" }, { v: "sub", t: "－減少" }].forEach(op => {
+          const o = document.createElement("option");
+          o.value = op.v;
+          o.textContent = op.t;
+          if (rule.op === op.v) o.selected = true;
+          selOp.appendChild(o);
+        });
+        selOp.addEventListener("change", () => { rule.op = selOp.value; renderAll(); });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.textContent = "刪除";
+        delBtn.className = "px-2 py-1 rounded-md text-[11px] font-medium text-red-600 hover:bg-red-50";
+        delBtn.addEventListener("click", () => {
+          sessionExtraRules.splice(idx, 1);
+          buildPartnerExtraRules();
+          updatePartnerRuleBadge();
+          renderAll();
+        });
+
+        top.appendChild(cb);
+        top.appendChild(selField);
+        top.appendChild(selOp);
+        top.appendChild(delBtn);
+
+        const bottom = document.createElement("div");
+        bottom.className = "flex items-center gap-1.5 pl-5";
+
+        const inpAmt = document.createElement("input");
+        inpAmt.type = "number";
+        inpAmt.min = "0";
+        inpAmt.step = "any";
+        inpAmt.value = rule.amount;
+        inpAmt.placeholder = "金額";
+        inpAmt.className = "w-20 rounded-lg border border-stone-300 bg-white px-2 py-1 text-right text-xs font-semibold";
+        inpAmt.addEventListener("input", () => {
+          rule.amount = Number(inpAmt.value) || 0;
+          updatePartnerRuleBadge();
+          renderAll();
+        });
+
+        const selUnit = document.createElement("select");
+        selUnit.className = "rounded-lg border border-stone-300 bg-white px-1.5 py-1 text-xs";
+        [{ v: "yuan", t: "元" }, { v: "wan", t: "萬元" }].forEach(u => {
+          const o = document.createElement("option");
+          o.value = u.v;
+          o.textContent = u.t;
+          if (rule.unit === u.v) o.selected = true;
+          selUnit.appendChild(o);
+        });
+        selUnit.addEventListener("change", () => { rule.unit = selUnit.value; renderAll(); });
+
+        const inpNote = document.createElement("input");
+        inpNote.type = "text";
+        inpNote.value = rule.note || "";
+        inpNote.placeholder = "備註（例：加計團保）";
+        inpNote.className = "flex-1 min-w-0 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs";
+        inpNote.addEventListener("input", () => { rule.note = inpNote.value; renderAll(); });
+
+        bottom.appendChild(inpAmt);
+        bottom.appendChild(selUnit);
+        bottom.appendChild(inpNote);
+
+        row.appendChild(top);
+        row.appendChild(bottom);
+        list.appendChild(row);
+      });
+    }
+
+    function syncStaticInputs() {
+      document.getElementById("inputName").value = state.clientName;
+      document.getElementById("inputAge").value = state.clientAge;
+      document.getElementById("optSumSurgery").checked = !!teamConfig.options.sumSurgery;
+      document.getElementById("optAdhCare").checked = !!teamConfig.options.adhCare;
+      document.getElementById("optLifeDeath").checked = !!teamConfig.options.lifeDeath;
+      document.getElementById("optGlobalMode").value = teamConfig.options.globalMode || "sum";
+      document.getElementById("pOptSumSurgery").checked = !!sessionOptions.sumSurgery;
+      document.getElementById("pOptAdhCare").checked = !!sessionOptions.adhCare;
+      document.getElementById("pOptLifeDeath").checked = !!sessionOptions.lifeDeath;
+      const gm = sessionOptions.globalMode || "sum";
+      document.getElementById("pOptGlobalMode").value = gm;
+      document.getElementById("pCustomLogicBox").classList.toggle("hidden", gm !== "custom");
+      document.getElementById("pCustomLogicText").value = sessionCustomLogicText;
+      updateCustomLogicHint();
+      updatePartnerRuleBadge();
+    }
+
+    document.getElementById("inputName").addEventListener("input", e => { state.clientName = e.target.value; renderAll(); });
+    document.getElementById("inputAge").addEventListener("input", e => {
+      const n = Number(e.target.value);
+      state.clientAge = Number.isFinite(n) ? Math.max(0, n) : 0;
+      renderAll();
+    });
+
+    document.getElementById("optSumSurgery").addEventListener("change", e => { teamConfig.options.sumSurgery = e.target.checked; sessionOptions.sumSurgery = e.target.checked; persistAdminDraft(); syncStaticInputs(); renderAll(); });
+    document.getElementById("optAdhCare").addEventListener("change", e => { teamConfig.options.adhCare = e.target.checked; sessionOptions.adhCare = e.target.checked; persistAdminDraft(); syncStaticInputs(); renderAll(); });
+    document.getElementById("optLifeDeath").addEventListener("change", e => { teamConfig.options.lifeDeath = e.target.checked; sessionOptions.lifeDeath = e.target.checked; persistAdminDraft(); syncStaticInputs(); renderAll(); });
+    document.getElementById("optGlobalMode").addEventListener("change", e => { teamConfig.options.globalMode = e.target.value; sessionOptions.globalMode = e.target.value; persistAdminDraft(); syncStaticInputs(); renderAll(); });
+
+    // Partner temporary session-only rule toggles (never persisted to localStorage or teamConfig)
+    document.getElementById("btnTogglePartnerRules").addEventListener("click", () => {
+      const panel = document.getElementById("partnerRulesPanel");
+      const hidden = panel.classList.toggle("hidden");
+      document.getElementById("partnerRulesChevron").textContent = hidden ? "展開 ▼" : "收合 ▲";
+    });
+    document.getElementById("pOptSumSurgery").addEventListener("change", e => { sessionOptions.sumSurgery = e.target.checked; updatePartnerRuleBadge(); renderAll(); });
+    document.getElementById("pOptAdhCare").addEventListener("change", e => { sessionOptions.adhCare = e.target.checked; updatePartnerRuleBadge(); renderAll(); });
+    document.getElementById("pOptLifeDeath").addEventListener("change", e => { sessionOptions.lifeDeath = e.target.checked; updatePartnerRuleBadge(); renderAll(); });
+    document.getElementById("pOptGlobalMode").addEventListener("change", e => {
+      sessionOptions.globalMode = e.target.value;
+      document.getElementById("pCustomLogicBox").classList.toggle("hidden", e.target.value !== "custom");
+      updateCustomLogicHint();
+      updatePartnerRuleBadge();
+      renderAll();
+    });
+    document.getElementById("pCustomLogicText").addEventListener("input", e => {
+      sessionCustomLogicText = e.target.value;
+      updateCustomLogicHint();
+      updatePartnerRuleBadge();
+      renderAll();
+    });
+    document.getElementById("btnClearCustomLogic").addEventListener("click", () => {
+      sessionCustomLogicText = "";
+      document.getElementById("pCustomLogicText").value = "";
+      updateCustomLogicHint();
+      renderAll();
+    });
+    document.querySelectorAll(".logic-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const phrase = btn.getAttribute("data-logic-chip");
+        const cur = (sessionCustomLogicText || "").trim();
+        if (!cur.includes(phrase)) {
+          sessionCustomLogicText = cur ? `${cur}、${phrase}` : phrase;
+          document.getElementById("pCustomLogicText").value = sessionCustomLogicText;
+          updateCustomLogicHint();
+          updatePartnerRuleBadge();
+          renderAll();
+        }
+      });
+    });
+    document.getElementById("btnAddPartnerRule").addEventListener("click", () => {
+      sessionExtraRules.push({ enabled: true, field: "hosp", op: "add", amount: 1000, unit: "yuan", note: "" });
+      buildPartnerExtraRules();
+      updatePartnerRuleBadge();
+      renderAll();
+    });
+    document.getElementById("btnResetPartnerRules").addEventListener("click", () => {
+      sessionOptions = Object.assign({}, teamConfig.options);
+      sessionExtraRules = [];
+      sessionCustomLogicText = "";
+      buildPartnerExtraRules();
+      syncStaticInputs();
+      renderAll();
+      showToast("已恢復為團隊公版預設規則");
+    });
+
+    document.getElementById("btnPresetLuo").addEventListener("click", () => {
+      state = buildDefaultEvansState();
+      syncStaticInputs();
+      buildRiderControls();
+      buildOverrideInputs();
+      renderAll();
+      showToast("已載入「Evans (50歲)」");
+    });
+
+    document.getElementById("btnClearAll").addEventListener("click", () => {
+      state = buildDefaultEvansState();
+      state.clientName = "";
+      state.clientAge = 30;
+      Object.keys(state.riders).forEach(k => { state.riders[k].enabled = false; });
+      state.overrides = {};
+      syncStaticInputs();
+      buildRiderControls();
+      buildOverrideInputs();
+      renderAll();
+      showToast("已清空表單");
+    });
+
+    // Admin login / lock
+    document.getElementById("btnAdminToggle").addEventListener("click", () => {
+      if (isAdmin) {
+        isAdmin = false;
+        syncAdminUI();
+        showToast("已鎖定管理員權限，切回夥伴模式");
+      } else {
+        document.getElementById("inputAdminPass").value = "";
+        document.getElementById("adminPassError").classList.add("hidden");
+        document.getElementById("adminLoginModal").classList.remove("hidden");
+        setTimeout(() => document.getElementById("inputAdminPass").focus(), 50);
+      }
+    });
+
+    function tryAdminLogin() {
+      const entered = document.getElementById("inputAdminPass").value.trim();
+      if (entered === teamConfig.adminPasscode) {
+        isAdmin = true;
+        document.getElementById("adminLoginModal").classList.add("hidden");
+        syncAdminUI();
+        showToast("管理員模式已解鎖，可新增商品與調整團隊規則");
+      } else {
+        document.getElementById("adminPassError").classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("btnSubmitLogin").addEventListener("click", tryAdminLogin);
+    document.getElementById("inputAdminPass").addEventListener("keydown", e => { if (e.key === "Enter") tryAdminLogin(); });
+    document.getElementById("btnCancelLogin").addEventListener("click", () => document.getElementById("adminLoginModal").classList.add("hidden"));
+    document.getElementById("btnLockAdmin").addEventListener("click", () => {
+      isAdmin = false;
+      syncAdminUI();
+      showToast("已鎖定管理員權限，切回夥伴模式");
+    });
+
+    // Admin actions
+    document.getElementById("btnOpenAddProduct").addEventListener("click", () => openProductModal(null));
+    document.getElementById("btnCloseProductModal").addEventListener("click", () => document.getElementById("productModal").classList.add("hidden"));
+    document.getElementById("btnCancelProduct").addEventListener("click", () => document.getElementById("productModal").classList.add("hidden"));
+    document.getElementById("btnSaveProduct").addEventListener("click", saveProductFromModal);
+    document.getElementById("btnDeleteProduct").addEventListener("click", deleteCurrentCustomProduct);
+    document.getElementById("btnDownloadTeamHtml").addEventListener("click", downloadTeamPublishHtml);
+    document.getElementById("btnExportProductsJson").addEventListener("click", exportProductsJsonOnly);
+    document.getElementById("btnExportJson").addEventListener("click", exportConfigJson);
+    document.getElementById("inputImportJson").addEventListener("change", e => {
+      importConfigJson(e.target.files[0]);
+      e.target.value = "";
+    });
+    document.getElementById("btnSavePasscode").addEventListener("click", () => {
+      const np = document.getElementById("inputNewPasscode").value.trim();
+      if (np.length < 4) { showToast("新密碼請至少輸入 4 碼", true); return; }
+      teamConfig.adminPasscode = np;
+      document.getElementById("inputNewPasscode").value = "";
+      persistAdminDraft();
+      showToast("已更新管理員密碼（請記得下載團隊發佈版 HTML 以套用至線上）");
+    });
+
+    // Overrides
+    document.getElementById("btnToggleOverrides").addEventListener("click", () => {
+      const panel = document.getElementById("overridePanel");
+      const hidden = panel.classList.toggle("hidden");
+      document.getElementById("overrideChevron").textContent = hidden ? "展開 ▼" : "收合 ▲";
+    });
+    document.getElementById("btnResetOverrides").addEventListener("click", () => {
+      state.overrides = {};
+      buildOverrideInputs();
+      renderAll();
+      showToast("已恢復全部自動計算");
+    });
+
+    // Exports
+    document.getElementById("btnExportPptx").addEventListener("click", exportPptx);
+    document.getElementById("btnExportPng").addEventListener("click", exportPng);
+    document.getElementById("btnCopyText").addEventListener("click", copyTextSummary);
+
+    // Restore admin local draft if present
+    try {
+      const savedCfg = localStorage.getItem("fubon_dc_team_config_v4");
+      if (savedCfg) {
+        const parsed = JSON.parse(savedCfg);
+        if (parsed && parsed.options && Array.isArray(parsed.customProducts)) {
+          teamConfig = parsed;
+          sessionOptions = Object.assign({}, teamConfig.options);
+        }
+      }
+    } catch (e) {}
+
+    state = buildDefaultEvansState();
+    buildPartnerExtraRules();
+    syncStaticInputs();
+    syncAdminUI();
+    buildOverrideInputs();
+    renderAll();
+
+    // When hosted on a web domain (e.g. GitHub Pages), auto-sync products.json
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      fetch("./products.json?t=" + Date.now())
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (!data || !Array.isArray(data.customProducts)) return;
+          teamConfig.customProducts = data.customProducts;
+          if (data.options) {
+            teamConfig.options = Object.assign(teamConfig.options, data.options);
+            sessionOptions = Object.assign({}, teamConfig.options);
+          }
+          syncStaticInputs();
+          syncAdminUI();
+          renderAll();
+        })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>
