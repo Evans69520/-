@@ -777,6 +777,16 @@
       });
     }
 
+    function cleanGhRepo(raw) {
+      return (raw || "").trim()
+        .replace(/^https?:\/\/github\.com\//i, "")
+        .replace(/^\/+|\/+$/g, "");
+    }
+
+    function cleanGhToken(raw) {
+      return (raw || "").replace(/[^\x21-\x7E]/g, "").trim();
+    }
+
     function getGhSyncConfig() {
       let defaultRepo = "Evans69520/-";
       try {
@@ -790,7 +800,10 @@
         const raw = localStorage.getItem("fubon_dc_gh_sync_v1");
         if (raw) {
           const parsed = JSON.parse(raw);
-          return { repo: parsed.repo || defaultRepo, token: parsed.token || "" };
+          return {
+            repo: cleanGhRepo(parsed.repo) || defaultRepo,
+            token: cleanGhToken(parsed.token)
+          };
         }
       } catch (e) {}
       return { repo: defaultRepo, token: "" };
@@ -857,7 +870,7 @@
         showToast("已自動同步至 GitHub！約 1 分鐘後全團隊夥伴皆可看見");
         return true;
       } catch (e) {
-        showToast("GitHub 連線異常，僅暫存於本機", true);
+        showToast("GitHub 連線異常：" + (e && e.message ? e.message : "請檢查網路或 Token"), true);
         return false;
       }
     }
@@ -2173,15 +2186,29 @@
     document.getElementById("btnCancelProduct").addEventListener("click", () => document.getElementById("productModal").classList.add("hidden"));
     document.getElementById("btnSaveProduct").addEventListener("click", saveProductFromModal);
     document.getElementById("btnDeleteProduct").addEventListener("click", deleteCurrentCustomProduct);
-    document.getElementById("btnSaveGhSync").addEventListener("click", () => {
-      const repo = document.getElementById("inputGhRepo").value.trim();
-      const token = document.getElementById("inputGhToken").value.trim();
+    document.getElementById("btnSaveGhSync").addEventListener("click", async () => {
+      const repo = cleanGhRepo(document.getElementById("inputGhRepo").value);
+      const token = cleanGhToken(document.getElementById("inputGhToken").value);
+      document.getElementById("inputGhRepo").value = repo;
+      document.getElementById("inputGhToken").value = token;
       if (!repo || !token) { showToast("請填寫 GitHub 帳號/專案 與 Token", true); return; }
       try {
         localStorage.setItem("fubon_dc_gh_sync_v1", JSON.stringify({ repo, token }));
       } catch (e) {}
       updateGhSyncBadge();
-      showToast("已儲存 GitHub 自動同步設定！之後核准商品將直接更新至網站");
+      try {
+        const resp = await fetch(`https://api.github.com/repos/${repo}`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          showToast(`連線失敗 (${resp.status})：${err.message || "請檢查專案名稱或 Token 權限"}`, true);
+          return;
+        }
+        showToast("GitHub 連線驗證成功！之後核准商品將自動同步至網站");
+      } catch (e) {
+        showToast("GitHub 連線驗證失敗：" + (e && e.message ? e.message : "網路或 Token 格式錯誤"), true);
+      }
     });
 
     document.getElementById("btnSavePasscode").addEventListener("click", () => {
