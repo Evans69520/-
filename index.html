@@ -2302,13 +2302,41 @@
       catch (e) { return ""; }
     }
 
-    function fileToBase64(file) {
+    function fileToPayload(file) {
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      if (isPdf) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || "");
+            const idx = result.indexOf(",");
+            resolve({ mimeType: "application/pdf", data: idx >= 0 ? result.slice(idx + 1) : result });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
-          const result = String(reader.result || "");
-          const idx = result.indexOf(",");
-          resolve(idx >= 0 ? result.slice(idx + 1) : result);
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1600;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+            resolve({ mimeType: "image/jpeg", data: dataUrl.split(",")[1] });
+          };
+          img.onerror = reject;
+          img.src = reader.result;
         };
         reader.onerror = reject;
         reader.readAsDataURL(file);
@@ -2338,8 +2366,7 @@
       statusText.textContent = `正在讀取「${file.name}」並比對／搜尋商品條款中，請稍候...`;
 
       try {
-        const base64Data = await fileToBase64(file);
-        const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+        const { mimeType, data: base64Data } = await fileToPayload(file);
         const knownList = getAllProducts(false).map(p => ({
           code: p.code, name: p.name, unit: p.type === "select" ? "計劃別(1/2/3)" : p.unit, min: p.min, max: p.max
         }));
@@ -2398,6 +2425,8 @@ ${JSON.stringify(knownList)}
 
         const resp = await fetch(proxyUrl, {
           method: "POST",
+          mode: "cors",
+          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ mimeType, data: base64Data, prompt })
         });
