@@ -100,6 +100,29 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     <!-- Left Column: Input Controls -->
     <section class="lg:col-span-5 space-y-4">
+      <!-- Upload Proposal Screenshot / PDF Card (Partner Feature - Zero Key Needed) -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-stone-800 flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-sky-600 inline-block"></span>
+            上傳建議書截圖 / PDF 一鍵生成
+          </h2>
+          <span id="aiProxyReadyBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">尚未連結雲端辨識</span>
+        </div>
+
+        <label id="dropZoneProposal" for="inputProposalFile"
+          class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50/70 hover:bg-sky-50/50 hover:border-sky-400 transition p-4 cursor-pointer text-center">
+          <span class="text-sm font-semibold text-stone-700">點此選擇或拖曳「好解說截圖 / 建議書 PDF」</span>
+          <span class="text-[11px] text-stone-400 mt-0.5">支援 JPG、PNG、PDF｜自動帶入姓名、年齡、保額與搜尋未建檔商品</span>
+          <input id="inputProposalFile" type="file" accept="image/*,application/pdf" class="hidden" />
+        </label>
+
+        <div id="uploadStatusBox" class="hidden rounded-xl bg-stone-100 px-3 py-2 text-xs text-stone-700 flex items-center justify-between gap-2">
+          <span id="uploadStatusText">正在辨識建議書內容...</span>
+          <button id="btnClearSessionAi" type="button" class="hidden text-[11px] text-red-600 hover:underline shrink-0">清除暫存新商品</button>
+        </div>
+      </div>
+
       <!-- Client Info Card -->
       <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
         <h2 class="text-sm font-bold text-stone-800 mb-3 flex items-center gap-2">
@@ -293,14 +316,27 @@
         </div>
 
         <div class="pt-3 border-t border-stone-100 space-y-2">
+          <label for="inputAiProxyUrl" class="block text-xs font-bold text-indigo-950">AI 雲端辨識代理網址（Google Apps Script，夥伴免填 Key）</label>
+          <div class="flex gap-2">
+            <input id="inputAiProxyUrl" type="url" autocomplete="off" placeholder="貼上 https://script.google.com/macros/s/.../exec"
+              class="flex-1 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnSaveAiProxy" type="button"
+              class="shrink-0 px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 transition">
+              儲存並同步團隊
+            </button>
+          </div>
+          <p class="text-[11px] text-stone-400">API Key 藏在你的 Google Apps Script 後台，夥伴打開網頁即可直接傳圖／PDF。</p>
+        </div>
+
+        <div class="pt-3 border-t border-stone-100 space-y-2">
           <div class="flex items-center justify-between">
             <label class="text-xs font-bold text-indigo-950">GitHub 自動同步設定（核准後免手動上傳）</label>
             <span id="ghSyncStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">未連線</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input id="inputGhRepo" type="text" placeholder="帳號/專案 (例：Evans69520/-)"
+            <input id="inputGhRepo" type="text" autocomplete="off" name="gh_repo_path" placeholder="帳號/專案 (例：Evans69520/-)"
               class="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <input id="inputGhToken" type="password" placeholder="貼上 GitHub Token (ghp_ / github_pat_)"
+            <input id="inputGhToken" type="password" autocomplete="new-password" name="gh_pat_token" placeholder="貼上 GitHub Token (ghp_ / github_pat_)"
               class="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div class="flex items-center justify-between gap-2">
@@ -719,11 +755,12 @@
         const parsed = JSON.parse(raw);
         return {
           adminPasscode: String(parsed.adminPasscode || "0920301927"),
+          aiProxyUrl: String(parsed.aiProxyUrl || ""),
           options: Object.assign({ sumSurgery: true, adhCare: true, lifeDeath: true, globalMode: "sum" }, parsed.options || {}),
           customProducts: Array.isArray(parsed.customProducts) ? parsed.customProducts : []
         };
       } catch (e) {
-        return { adminPasscode: "0920301927", options: { sumSurgery: true, adhCare: true, lifeDeath: true, globalMode: "sum" }, customProducts: [] };
+        return { adminPasscode: "0920301927", aiProxyUrl: "", options: { sumSurgery: true, adhCare: true, lifeDeath: true, globalMode: "sum" }, customProducts: [] };
       }
     }
 
@@ -731,6 +768,7 @@
     let sessionOptions = Object.assign({}, teamConfig.options);
     let sessionExtraRules = [];
     let sessionCustomLogicText = "";
+    let sessionAiProducts = [];
     let isAdmin = false;
     let editingCustomCode = null;
 
@@ -764,9 +802,13 @@
       const customs = includePending
         ? teamConfig.customProducts
         : teamConfig.customProducts.filter(p => p.status !== "pending");
-      return [...BUILTIN_PRODUCTS, ...customs].sort((a, b) =>
-        String(a.code).localeCompare(String(b.code), "en")
-      );
+      const merged = [...BUILTIN_PRODUCTS, ...customs, ...sessionAiProducts];
+      const seen = new Set();
+      return merged.filter(p => {
+        if (seen.has(p.code)) return false;
+        seen.add(p.code);
+        return true;
+      }).sort((a, b) => String(a.code).localeCompare(String(b.code), "en"));
     }
 
     function ensureRidersSynced() {
@@ -844,6 +886,7 @@
         }
         const payload = {
           updatedAt: new Date().toISOString(),
+          aiProxyUrl: teamConfig.aiProxyUrl || "",
           options: teamConfig.options,
           customProducts: teamConfig.customProducts
         };
@@ -968,7 +1011,7 @@
       const adm  = getAmt("ADM");
       const tmr  = getAmt("TMR");
 
-      const activeCustom = teamConfig.customProducts
+      const activeCustom = [...teamConfig.customProducts, ...sessionAiProducts]
         .map(cp => ({ cp, amt: getAmt(cp.code) }))
         .filter(x => x.amt > 0);
 
@@ -2037,6 +2080,19 @@
     }
 
     function syncStaticInputs() {
+      const proxyUrl = (teamConfig.aiProxyUrl || "").trim();
+      const proxyInp = document.getElementById("inputAiProxyUrl");
+      if (proxyInp && !proxyInp.value && proxyUrl) proxyInp.value = proxyUrl;
+      const proxyBadge = document.getElementById("aiProxyReadyBadge");
+      if (proxyBadge) {
+        if (proxyUrl) {
+          proxyBadge.textContent = "雲端辨識已就緒";
+          proxyBadge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800";
+        } else {
+          proxyBadge.textContent = "尚未連結雲端辨識";
+          proxyBadge.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500";
+        }
+      }
       document.getElementById("inputName").value = state.clientName;
       document.getElementById("inputAge").value = state.clientAge;
       document.getElementById("optSumSurgery").checked = !!teamConfig.options.sumSurgery;
@@ -2238,6 +2294,211 @@
     document.getElementById("btnExportPng").addEventListener("click", exportPng);
     document.getElementById("btnCopyText").addEventListener("click", copyTextSummary);
 
+    // =========================================================================
+    // 6B. PROPOSAL IMAGE / PDF UPLOAD + GEMINI VISION + WEB SEARCH
+    // =========================================================================
+    function getPartnerGeminiKey() {
+      try { return (localStorage.getItem("fubon_dc_gemini_key_v1") || "").trim(); }
+      catch (e) { return ""; }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const idx = result.indexOf(",");
+          resolve(idx >= 0 ? result.slice(idx + 1) : result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function extractJsonFromText(txt) {
+      const m = txt.match(/```json\s*([\s\S]*?)```/i) || txt.match(/(\{[\s\S]*\})/);
+      if (!m) throw new Error("AI 回傳格式無法解析為 JSON");
+      return JSON.parse(m[1]);
+    }
+
+    async function handleProposalUpload(file) {
+      if (!file) return;
+      const proxyUrl = (teamConfig.aiProxyUrl || "").trim();
+      const statusBox = document.getElementById("uploadStatusBox");
+      const statusText = document.getElementById("uploadStatusText");
+      const clearAiBtn = document.getElementById("btnClearSessionAi");
+
+      if (!proxyUrl) {
+        showToast("管理員尚未設定 AI 雲端辨識代理網址，請先使用下方商品清單勾選", true);
+        return;
+      }
+
+      statusBox.classList.remove("hidden");
+      clearAiBtn.classList.add("hidden");
+      statusText.textContent = `正在讀取「${file.name}」並比對／搜尋商品條款中，請稍候...`;
+
+      try {
+        const base64Data = await fileToBase64(file);
+        const mimeType = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+        const knownList = getAllProducts(false).map(p => ({
+          code: p.code, name: p.name, unit: p.type === "select" ? "計劃別(1/2/3)" : p.unit, min: p.min, max: p.max
+        }));
+
+        const prompt = `你是台灣保險建議書分析專家。請仔細閱讀這份上傳的保險建議書圖片或 PDF：
+1. 萃取出「客戶姓名 (clientName)」與「保險年齡 (clientAge，若找不到請填 null)」。
+2. 萃取出所有商品名稱、代號與保額：
+   - 若該商品已存在於以下「已建檔商品清單」中，請將它放進 matchedProducts（code 必須完全相符，amount 為純數字；若是 HSV1/HSV2/HSV3 請填 1/2/3）。
+   - 若該商品「不在」已建檔清單中，請使用 Google 搜尋查詢該商品的官方條款與給付內容，並依以下「雙十字規則」換算成每 1 單位（或 1 元 / 1 萬元）保額對應的新台幣元數，放進 unlistedProducts：
+     * hosp: 疾病住院日額（只看 1~30 天內一般病房＋住院看護＋出院療養加總）
+     * misc: 住院醫療雜費上限
+     * surgOutMin / surgOutMax: 門診手術下限與上限
+     * surgInMin / surgInMax: 住院手術下限與上限
+     * accOut: 意外門診實支
+     * accHosp: 意外住院日額
+     * fracMin / fracMax: 意外骨折下限與上限
+     * ciMin / ciMax: 重大傷病/重大疾病下限與上限
+     * cInitMin / cInitMax: 癌症初次罹患下限與上限
+     * cHosp: 癌症住院日額（含出院療養）
+     * cSurgMin / cSurgMax: 癌症手術下限與上限
+     * cChemo: 癌症化放療日額
+     * death: 一般身故／意外身故保險金
+     * disMin / disMax: 失能保險金下限與上限（1~11級）
+     * burnMin / burnMax: 重大燒燙傷下限與上限
+
+已建檔商品清單：
+${JSON.stringify(knownList)}
+
+請嚴格只回傳一個 JSON 區塊（用 \`\`\`json ... \`\`\` 包起來），格式如下：
+{
+  "clientName": "王小明",
+  "clientAge": 35,
+  "matchedProducts": [
+    { "code": "HKR5", "amount": 1000 }
+  ],
+  "unlistedProducts": [
+    {
+      "code": "HSY1",
+      "name": "全鑫一年期住院醫療",
+      "category": "醫療",
+      "unit": "單位",
+      "amount": 1,
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "hint": "AI 搜尋試算（請核對條款）",
+      "rules": {
+        "hosp": 0, "misc": 0, "surgOutMin": 0, "surgOutMax": 0, "surgInMin": 0, "surgInMax": 0,
+        "accOut": 0, "accHosp": 0, "fracMin": 0, "fracMax": 0,
+        "ciMin": 0, "ciMax": 0, "cInitMin": 0, "cInitMax": 0, "cHosp": 0, "cChemo": 0, "cSurgMin": 0, "cSurgMax": 0,
+        "death": 0, "disMin": 0, "disMax": 0, "burnMin": 0, "burnMax": 0
+      }
+    }
+  ]
+}`;
+
+        const resp = await fetch(proxyUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ mimeType, data: base64Data, prompt })
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.error?.message || `API 錯誤 (${resp.status})`);
+        }
+
+        const data = await resp.json();
+        if (data.error) throw new Error(data.error.message || data.error);
+        const textOut = data.text || (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n");
+        const parsed = extractJsonFromText(textOut);
+
+        // Reset current enabled riders
+        Object.keys(state.riders).forEach(k => { state.riders[k].enabled = false; });
+        sessionAiProducts = [];
+
+        if (parsed.clientName) state.clientName = String(parsed.clientName).trim();
+        if (parsed.clientAge !== null && parsed.clientAge !== undefined && Number.isFinite(Number(parsed.clientAge))) {
+          state.clientAge = Math.max(0, Number(parsed.clientAge));
+        }
+
+        let matchedCnt = 0;
+        (parsed.matchedProducts || []).forEach(m => {
+          const code = String(m.code || "").toUpperCase();
+          if (state.riders[code]) {
+            state.riders[code].enabled = true;
+            state.riders[code].amount = Number(m.amount) || state.riders[code].amount;
+            matchedCnt++;
+          }
+        });
+
+        let unlistedCnt = 0;
+        (parsed.unlistedProducts || []).forEach(u => {
+          const code = String(u.code || "").trim().toUpperCase();
+          if (!code) return;
+          const prod = {
+            code,
+            name: u.name || code,
+            category: u.category || "醫療",
+            type: "number",
+            unit: u.unit || "單位",
+            step: Number(u.step) || 1,
+            min: Number(u.min) || 0,
+            max: Number(u.max) || 99999,
+            defaultAmt: Number(u.amount) || 1,
+            hint: u.hint || "AI 搜尋試算（請核對條款）",
+            isCustom: true,
+            status: "approved",
+            rules: u.rules || {}
+          };
+          sessionAiProducts.push(prod);
+          state.riders[code] = { enabled: true, amount: Number(u.amount) || 1 };
+          unlistedCnt++;
+        });
+
+        syncStaticInputs();
+        buildRiderControls();
+        renderAll();
+
+        statusText.textContent = `辨識完成！已帶入 ${matchedCnt} 項建檔商品` + (unlistedCnt > 0 ? ` ＋ ${unlistedCnt} 項 AI 搜尋試算新商品` : "");
+        if (unlistedCnt > 0) clearAiBtn.classList.remove("hidden");
+        showToast("已依據上傳建議書生成雙十字保障圖！");
+      } catch (err) {
+        statusText.textContent = "辨識失敗：" + (err.message || err);
+        showToast("辨識失敗：" + (err.message || err), true);
+      }
+    }
+
+    document.getElementById("btnSaveAiProxy").addEventListener("click", () => {
+      const u = document.getElementById("inputAiProxyUrl").value.trim();
+      if (!u || !u.startsWith("https://")) { showToast("請貼上正確的 Apps Script 網址 (https://...)", true); return; }
+      teamConfig.aiProxyUrl = u;
+      persistAdminDraft();
+      syncStaticInputs();
+      showToast("已儲存 AI 代理網址，正在同步給全團隊...");
+      syncProductsToGitHub("set aiProxyUrl");
+    });
+
+    const inputFileEl = document.getElementById("inputProposalFile");
+    inputFileEl.addEventListener("change", e => {
+      if (e.target.files && e.target.files[0]) handleProposalUpload(e.target.files[0]);
+      e.target.value = "";
+    });
+    const dropZone = document.getElementById("dropZoneProposal");
+    dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("border-sky-500", "bg-sky-50"); });
+    dropZone.addEventListener("dragleave", () => { dropZone.classList.remove("border-sky-500", "bg-sky-50"); });
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropZone.classList.remove("border-sky-500", "bg-sky-50");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleProposalUpload(e.dataTransfer.files[0]);
+    });
+    document.getElementById("btnClearSessionAi").addEventListener("click", () => {
+      sessionAiProducts = [];
+      buildRiderControls();
+      renderAll();
+      document.getElementById("uploadStatusBox").classList.add("hidden");
+      showToast("已清除本次 AI 暫存新商品");
+    });
+
     // Restore admin local draft if present
     try {
       const savedCfg = localStorage.getItem("fubon_dc_team_config_v4");
@@ -2263,6 +2524,7 @@
         .then(r => r.ok ? r.json() : null)
         .then(data => {
           if (!data || !Array.isArray(data.customProducts)) return;
+          if (typeof data.aiProxyUrl === "string") teamConfig.aiProxyUrl = data.aiProxyUrl;
           teamConfig.customProducts = data.customProducts;
           if (data.options) {
             teamConfig.options = Object.assign(teamConfig.options, data.options);
