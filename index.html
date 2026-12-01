@@ -220,9 +220,12 @@
               <option value="custom">自訂手寫邏輯（自行輸入加總規則）</option>
             </select>
             <div id="pCustomLogicBox" class="hidden mt-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-emerald-900">手寫本次加總邏輯（即時自動換算）</span>
-                <button id="btnClearCustomLogic" type="button" class="text-[11px] text-emerald-700 hover:underline">清空</button>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-emerald-900">手寫本次加總邏輯</span>
+                <div class="flex items-center gap-2">
+                  <button id="btnClearCustomLogic" type="button" class="text-[11px] text-emerald-700 hover:underline">清空</button>
+                  <button id="btnApplyCustomLogic" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800 transition">確認套用規則</button>
+                </div>
               </div>
               <textarea id="pCustomLogicText" rows="2"
                 placeholder="直接輸入你的規則，例如：意外住院不併疾病、住院不計看護、手術改取極值、身故+50萬"
@@ -774,6 +777,7 @@
     let sessionExtraRules = [];
     let sessionCustomLogicText = "";
     let sessionAiProducts = [];
+    let sessionAiRuleOverrides = {}; // { fieldKey: { value, reason } }
     let isAdmin = false;
     let editingCustomCode = null;
 
@@ -1367,6 +1371,24 @@
           breakdown.push({ group: parts[0], item: parts[1] || k, key: k, formula: labelText.replace(/^＋\s*/, "") });
         }
       });
+
+      // Apply AI-interpreted handwritten rule overrides (if any)
+      if ((sessionOptions.globalMode || "sum") === "custom") {
+        Object.keys(sessionAiRuleOverrides).forEach(k => {
+          const item = sessionAiRuleOverrides[k];
+          if (item && typeof item.value === "string") {
+            res[k] = item.value;
+            const existingRow = breakdown.find(b => b.key === k);
+            if (existingRow) {
+              existingRow.formula = item.reason ? `${existingRow.formula}｜手寫規則：${item.reason}` : existingRow.formula;
+            } else if (item.value !== "") {
+              const fMeta = OVERRIDE_FIELDS.find(f => f.key === k);
+              const parts = fMeta ? fMeta.label.split("｜") : ["自訂", k];
+              breakdown.push({ group: parts[0], item: parts[1] || k, key: k, formula: `手寫規則：${item.reason || "自訂套用"}` });
+            }
+          }
+        });
+      }
 
       const finalVals = {};
       for (const f of OVERRIDE_FIELDS) {
@@ -2193,8 +2215,105 @@
       updatePartnerRuleBadge();
       renderAll();
     });
+    async function applyCustomLogicWithAi() {
+      const text = (document.getElementById("pCustomLogicText").value || "").trim();
+      sessionCustomLogicText = text;
+      sessionAiRuleOverrides = {};
+      if (!text) {
+        updateCustomLogicHint();
+        renderAll();
+        showToast("已清空手寫規則，恢復標準計算");
+        return;
+      }
+
+      // First run fast local parser
+      updateCustomLogicHint();
+      renderAll();
+
+      const proxyUrl = (teamConfig.aiProxyUrl || "").trim();
+      if (!proxyUrl) {
+        showToast("已套用基本手寫規則（若需 AI 解析自然語句，請管理員先連結雲端代理）");
+        return;
+      }
+
+      const btn = document.getElementById("btnApplyCustomLogic");
+      const hintEl = document.getElementById("pCustomLogicParsed");
+      btn.disabled = true;
+      btn.textContent = "計算中...";
+      if (hintEl) hintEl.textContent = "正在依你的手寫規則重新換算全圖...";
+
+      try {
+        const { values: curVals, breakdown: curBd } = computeValues();
+        const activeProds = getAllProducts(false)
+          .filter(p => state.riders[p.code] && state.riders[p.code].enabled)
+          .map(p => ({ code: p.code, name: p.name, amount: state.riders[p.code].amount, unit: p.unit || "計劃", hint: p.hint }));
+
+        const prompt = `你是台灣保險雙十字計算助手。請根據使用者的「手寫加總規則」，對目前的雙十字各欄位進行調整並回傳需要修改的欄位。
+
+客戶資料：姓名 ${state.clientName}，年齡 ${state.clientAge} 歲
+目前已勾選商品：${JSON.stringify(activeProds)}
+目前雙十字各欄位數值：${JSON.stringify(curVals)}
+目前各欄位算式：${JSON.stringify(curBd)}
+
+使用者手寫規則：
+「${text}」
+
+雙十字欄位代號對照：
+- hosp: 小疾病｜住院
+- surgOut: 小疾病｜門診手術
+- surgIn: 小疾病｜住院手術
+- misc: 小疾病｜雜費
+- accOut: 小意外｜門診
+- fracture: 小意外｜骨折
+- accHosp: 小意外｜住院
+- ci: 大疾病｜重疾/重傷
+- cancerInit: 大疾病｜癌症初次
+- cancerHosp: 大疾病｜癌症住院
+- cancerSurg: 大疾病｜癌症手術
+- cancerChemo: 大疾病｜癌症化放
+- cancerNew: 大疾病｜癌症新式
+- death: 大意外｜身故
+- disability: 大意外｜失能
+- burn: 大意外｜重大燒燙
+- lifeAmt: 中間｜壽險額度
+
+請嚴格只回傳一個 JSON 區塊（用 \`\`\`json ... \`\`\` 包起來），只列出「需要改變數值」的欄位：
+{
+  "overrides": {
+    "欄位代號": { "value": "新顯示文字（例如 50萬 或 7000 或留空字串）", "reason": "簡短說明為何這樣調整" }
+  },
+  "summary": "一句話總結已套用的規則"
+}`;
+
+        const resp = await fetch(proxyUrl, {
+          method: "POST",
+          mode: "cors",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await resp.json();
+        if (data.error) throw new Error(data.error.message || data.error);
+        const textOut = data.text || (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n");
+        const parsed = extractJsonFromText(textOut);
+
+        sessionAiRuleOverrides = parsed.overrides || {};
+        renderAll();
+        if (hintEl) hintEl.textContent = "已確認套用：" + (parsed.summary || text);
+        showToast("已依手寫規則更新雙十字！");
+      } catch (err) {
+        if (hintEl) hintEl.textContent = "AI 解析失敗：" + (err.message || err);
+        showToast("手寫規則解析失敗：" + (err.message || err), true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "確認套用規則";
+      }
+    }
+
+    document.getElementById("btnApplyCustomLogic").addEventListener("click", applyCustomLogicWithAi);
     document.getElementById("btnClearCustomLogic").addEventListener("click", () => {
       sessionCustomLogicText = "";
+      sessionAiRuleOverrides = {};
       document.getElementById("pCustomLogicText").value = "";
       updateCustomLogicHint();
       renderAll();
@@ -2222,6 +2341,7 @@
       sessionOptions = Object.assign({}, teamConfig.options);
       sessionExtraRules = [];
       sessionCustomLogicText = "";
+      sessionAiRuleOverrides = {};
       buildPartnerExtraRules();
       syncStaticInputs();
       renderAll();
