@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T02:07:55.369Z",
+  "updatedAt": "2026-12-01T02:08:03.592Z",
   "options": {
     "sumSurgery": true,
     "adhCare": true,
@@ -60,7 +60,7 @@
       "hint": "樂齡族群專屬意外保障（承保61~80歲），具意外身故、失能、住院日額、骨折與重大燒燙傷保障及滿期金。",
       "aiNote": "每1萬元保額換算：意外身故保險金10,000元、意外失能保險金500~10,000元（5%~100%）、意外傷害住院日額10元（0.1%）、嚴重第三度燒燙傷2,500元（25%）。（來源：https://www.fubon.com/life/product/personal/accident/AJJ）",
       "isCustom": true,
-      "status": "pending",
+      "status": "approved",
       "rules": {
         "hosp": 0,
         "misc": 0,
