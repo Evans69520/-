@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T02:08:06.439Z",
+  "updatedAt": "2026-12-01T02:08:10.184Z",
   "options": {
     "sumSurgery": true,
     "adhCare": true,
@@ -300,7 +300,7 @@
       "hint": "一年期日額型住院醫療險，涵蓋一般住院與在宅急症照護",
       "aiNote": "給付項目包括住院醫療保險金、加護病房醫療保險金、燒燙傷中心醫療保險金及在宅急症照護保險金。一般住院日額按投保日額給付。（來源：https://www.fubon.com/life/product/personal/health/HJL）",
       "isCustom": true,
-      "status": "pending",
+      "status": "approved",
       "rules": {
         "hosp": 1,
         "misc": 0,
