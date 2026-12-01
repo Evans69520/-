@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-30T21:01:53+08:00",
+  "updatedAt": "2026-12-01T02:07:55.369Z",
   "options": {
     "sumSurgery": true,
     "adhCare": true,
@@ -20,7 +20,7 @@
       "hint": "僅提供意外傷害失能保險金保障（依1~11級失能程度按5%~100%給付），不含身故及醫療給付",
       "aiNote": "純意外傷害失能附約，依失能等級給付保額之5%~100%，無意外身故給付。（來源：https://www.fubon.com/life/product/personal/accident/ADN）",
       "isCustom": true,
-      "status": "pending",
+      "status": "approved",
       "rules": {
         "hosp": 0,
         "misc": 0,
