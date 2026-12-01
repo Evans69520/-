@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T02:08:03.592Z",
+  "updatedAt": "2026-12-01T02:08:06.439Z",
   "options": {
     "sumSurgery": true,
     "adhCare": true,
@@ -140,7 +140,7 @@
       "hint": "男性專屬終身防癌險，特定癌症給付高達1.5倍，並享特定手術與燒燙傷保障。",
       "aiNote": "每萬元保額計算：初次罹癌初期/輕度約10%(1,000元)，重度癌症100%(10,000元)，男性特定重度癌症達150%(15,000元)；特定手術保險金給付保額2%(200元)；嚴重第三度燒燙傷給付10%(1,000元)；身故退還所繳保費總和×1.06倍。（來源：https://www.fubon.com/life/product/personal/health/CIA）",
       "isCustom": true,
-      "status": "pending",
+      "status": "approved",
       "rules": {
         "hosp": 0,
         "misc": 0,
