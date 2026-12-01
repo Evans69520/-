@@ -415,9 +415,13 @@
             <polygon points="917,536 932,510 923,510 923,418 911,418 911,510 902,510" fill="#F3921A" />
 
             <!-- Center Circle -->
-            <circle cx="500" cy="339" r="76" fill="#D9B6F2" />
-            <text id="svgClientName" x="500" y="349" text-anchor="middle" fill="#2B1699"
-              font-size="28" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">Evans</text>
+            <circle cx="500" cy="339" r="78" fill="#D9B6F2" />
+            <text id="svgClientName" x="500" y="318" text-anchor="middle" fill="#2B1699"
+              font-size="25" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">Evans</text>
+            <text id="svgLifeLabel" x="500" y="350" text-anchor="middle" fill="#2B1699"
+              font-size="19" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">壽險</text>
+            <text id="svg_lifeAmt" x="500" y="378" text-anchor="middle" fill="#52483E"
+              font-size="20" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">10萬</text>
 
             <!-- Axis Labels -->
             <text x="500" y="80" text-anchor="middle" fill="#8C6A43" font-size="38" font-weight="700"
@@ -730,7 +734,8 @@
       { key: "cancerNew", label: "大疾病｜癌症新式" },
       { key: "death", label: "大意外｜身故" },
       { key: "disability", label: "大意外｜失能" },
-      { key: "burn", label: "大意外｜重大燒燙" }
+      { key: "burn", label: "大意外｜重大燒燙" },
+      { key: "lifeAmt", label: "中間｜壽險額度" }
     ];
 
     const HSV_PLANS = {
@@ -1232,6 +1237,26 @@
       }
       res.cancerNew = "";
 
+      // 0. 中間圓圈 - 壽險額度 (XWS5 + 任何「主約壽險」類商品)
+      const lifeItems = [];
+      if (xws5 > 0) lifeItems.push({ v: xws5 * 10000, label: `XWS5 ${xws5}萬` });
+      activeCustom.forEach(({ cp, amt }) => {
+        if (cp.category === "主約壽險") {
+          const v = (cp.rules.death || 0) * amt;
+          if (v > 0) lifeItems.push({ v, label: `${cp.code} ${fmtNum(v)}` });
+        }
+      });
+      const lifeTotal = lifeItems.reduce((a, b) => a + b.v, 0);
+      if (lifeTotal > 0) {
+        res.lifeAmt = state.clientAge < 15 ? "退還未到期" : fmtNum(lifeTotal);
+        breakdown.push({
+          group: "壽險", item: "壽險保額", key: "lifeAmt",
+          formula: state.clientAge < 15 ? "未滿 15 歲：退還未到期保費／喪葬費" : lifeItems.map(i => i.label).join(" ＋ ")
+        });
+      } else {
+        res.lifeAmt = "";
+      }
+
       // 10. 大意外 - 身故 (任何「主約壽險」類商品皆受 opts.lifeDeath 控制)
       const deathItems = [];
       if (opts.lifeDeath && xws5 > 0) deathItems.push({ v: xws5 * 10000, label: `壽險 ${xws5}萬 (${xws5 > 0 ? "XWS5" : ""})` });
@@ -1579,9 +1604,22 @@
       document.getElementById("activeCountBadge").textContent = `已選 ${activeCount} 項`;
 
       const nameEl = document.getElementById("svgClientName");
+      const lifeLblEl = document.getElementById("svgLifeLabel");
+      const lifeValEl = document.getElementById("svg_lifeAmt");
       const displayName = (state.clientName || "客戶姓名").trim();
+      const hasLife = !!(values.lifeAmt && values.lifeAmt.trim() !== "");
       nameEl.textContent = displayName;
-      nameEl.setAttribute("font-size", displayName.length >= 5 ? "23" : displayName.length === 4 ? "25" : "28");
+      if (hasLife) {
+        nameEl.setAttribute("y", "318");
+        nameEl.setAttribute("font-size", displayName.length >= 5 ? "21" : displayName.length === 4 ? "23" : "25");
+        lifeLblEl.textContent = "壽險";
+        lifeLblEl.setAttribute("y", "350");
+        lifeValEl.setAttribute("font-size", values.lifeAmt.length >= 5 ? "16" : "20");
+      } else {
+        nameEl.setAttribute("y", "349");
+        nameEl.setAttribute("font-size", displayName.length >= 5 ? "23" : displayName.length === 4 ? "25" : "28");
+        lifeLblEl.textContent = "";
+      }
 
       for (const f of OVERRIDE_FIELDS) {
         const el = document.getElementById(`svg_${f.key}`);
@@ -1819,11 +1857,22 @@
         slide.addShape(pptx.ShapeType.upArrow, { x: 9.02, y: 1.48, w: 0.30, h: 1.18, fill: { color: "F3921A" }, line: { type: "none" } });
         slide.addShape(pptx.ShapeType.downArrow, { x: 9.02, y: 4.18, w: 0.30, h: 1.18, fill: { color: "F3921A" }, line: { type: "none" } });
 
-        slide.addShape(pptx.ShapeType.ellipse, { x: 4.24, y: 2.63, w: 1.52, h: 1.52, fill: { color: "D9B6F2" }, line: { type: "none" } });
-        slide.addText(clientName, {
-          x: 4.24, y: 2.63, w: 1.52, h: 1.52, align: "center", valign: "middle",
-          fontFace: "Microsoft JhengHei", fontSize: clientName.length >= 5 ? 18 : 22, bold: true, color: "2B1699", margin: 2
-        });
+        slide.addShape(pptx.ShapeType.ellipse, { x: 4.22, y: 2.61, w: 1.56, h: 1.56, fill: { color: "D9B6F2" }, line: { type: "none" } });
+        if (values.lifeAmt) {
+          slide.addText([
+            { text: clientName + "\n", options: { fontSize: clientName.length >= 5 ? 16 : 19, bold: true, color: "2B1699" } },
+            { text: "壽險\n", options: { fontSize: 15, bold: true, color: "2B1699" } },
+            { text: values.lifeAmt, options: { fontSize: values.lifeAmt.length >= 5 ? 13 : 16, bold: true, color: "52483E" } }
+          ], {
+            x: 4.22, y: 2.61, w: 1.56, h: 1.56, align: "center", valign: "middle",
+            fontFace: "Microsoft JhengHei", margin: 2
+          });
+        } else {
+          slide.addText(clientName, {
+            x: 4.22, y: 2.61, w: 1.56, h: 1.56, align: "center", valign: "middle",
+            fontFace: "Microsoft JhengHei", fontSize: clientName.length >= 5 ? 18 : 22, bold: true, color: "2B1699", margin: 2
+          });
+        }
 
         const addTxt = (txt, x, y, w, h, opts = {}) => {
           slide.addText(txt || "", {
