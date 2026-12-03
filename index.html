@@ -158,16 +158,31 @@
         <div id="pendingListContainer" class="space-y-2"></div>
       </div>
 
-      <!-- Rider Selection Card -->
-      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
+      <!-- Rider Selection Card (Search-to-add; only displays added/uploaded products) -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-stone-800 flex items-center gap-2">
             <span class="w-1.5 h-4 rounded-full bg-amber-500 inline-block"></span>
             建議書商品與保額
           </h2>
-          <span id="activeCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
-            已選 8 項
-          </span>
+          <div class="flex items-center gap-2">
+            <button id="btnToggleShowAll" type="button" class="hidden text-[11px] font-medium text-indigo-700 hover:underline">
+              顯示全部商品庫
+            </button>
+            <span id="activeCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+              已選 0 項
+            </span>
+          </div>
+        </div>
+
+        <!-- Search & Quick Add Product Box -->
+        <div class="relative">
+          <input id="inputProductSearch" type="text" autocomplete="off"
+            placeholder="輸入商品代號或名稱加入（例：HKR5、HSV、骨力勇...）"
+            class="w-full rounded-xl border border-stone-300 bg-stone-50/70 px-3 py-2 text-sm text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <div id="productSearchDropdown"
+            class="hidden absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-lg z-20 divide-y divide-stone-100">
+          </div>
         </div>
 
         <div id="riderListContainer" class="space-y-2.5"></div>
@@ -765,6 +780,7 @@
     let sessionExtraRules = [];
     let sessionCustomLogicText = "";
     let sessionAiProducts = [];
+    let adminShowAllProducts = false;
     let sessionAiRuleOverrides = {}; // { fieldKey: { value, reason } }
     let isAdmin = false;
     let editingCustomCode = null;
@@ -1233,7 +1249,7 @@
       const lifeItems = [];
       if (xws5 > 0) lifeItems.push({ v: xws5 * 10000, label: `XWS5 ${xws5}萬` });
       activeCustom.forEach(({ cp, amt }) => {
-        if (cp.category === "主約壽險") {
+        if (cp.category !== "意外") {
           const v = (cp.rules.death || 0) * amt;
           if (v > 0) lifeItems.push({ v, label: `${cp.code} ${fmtNum(v)}` });
         }
@@ -1257,7 +1273,7 @@
       activeCustom.forEach(({ cp, amt }) => {
         const v = (cp.rules.death || 0) * amt;
         if (v > 0) {
-          const isLifeProd = cp.category === "主約壽險";
+          const isLifeProd = cp.category !== "意外";
           if (!isLifeProd || opts.lifeDeath) {
             deathItems.push({ v, label: `${isLifeProd ? "壽險 " : ""}${cp.code} ${fmtNum(v)}` });
           }
@@ -2092,12 +2108,82 @@
       showToast("已匯出 products.json（上傳至網站目錄即可同步全團隊）");
     }
 
+    function renderProductSearchDropdown(queryText) {
+      const dd = document.getElementById("productSearchDropdown");
+      if (!dd) return;
+      const q = (queryText || "").trim().toLowerCase();
+      if (!q) {
+        dd.classList.add("hidden");
+        dd.innerHTML = "";
+        return;
+      }
+      const matches = getAllProducts().filter(p => {
+        const hay = `${p.code} ${p.name} ${p.hint || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+      dd.innerHTML = "";
+      if (matches.length === 0) {
+        dd.innerHTML = '<div class="px-3 py-2.5 text-xs text-stone-400">找不到相符的商品，可嘗試輸入其他關鍵字或直接上傳建議書 PDF／截圖</div>';
+        dd.classList.remove("hidden");
+        return;
+      }
+      matches.slice(0, 12).forEach(prod => {
+        const already = !!(state.riders[prod.code] && state.riders[prod.code].enabled);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left px-3 py-2 hover:bg-amber-50/70 transition flex items-center justify-between gap-2";
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-stone-800 text-white">${prod.code}</span>
+              <span class="text-sm font-semibold text-stone-900 truncate">${prod.name}</span>
+            </div>
+            <div class="text-[11px] text-stone-500 truncate">${prod.hint || ""}</div>
+          </div>
+          <span class="text-xs font-semibold shrink-0 ${already ? "text-emerald-600" : "text-indigo-700"}">${already ? "已加入" : "＋加入"}</span>
+        `;
+        btn.addEventListener("mousedown", e => {
+          e.preventDefault();
+          ensureRidersSynced();
+          state.riders[prod.code].enabled = true;
+          document.getElementById("inputProductSearch").value = "";
+          dd.classList.add("hidden");
+          buildRiderControls();
+          renderAll();
+          showToast(`已加入「${prod.code} ${prod.name}」`);
+        });
+        dd.appendChild(btn);
+      });
+      dd.classList.remove("hidden");
+    }
+
     function buildRiderControls() {
       ensureRidersSynced();
       const container = document.getElementById("riderListContainer");
       container.innerHTML = "";
 
-      getAllProducts().forEach(prod => {
+      const toggleAllBtn = document.getElementById("btnToggleShowAll");
+      if (toggleAllBtn) {
+        toggleAllBtn.classList.toggle("hidden", !isAdmin);
+        toggleAllBtn.textContent = adminShowAllProducts ? "只看已選商品" : "顯示全部商品庫";
+      }
+
+      const allProds = getAllProducts();
+      const visibleProds = (isAdmin && adminShowAllProducts)
+        ? allProds
+        : allProds.filter(p => state.riders[p.code] && state.riders[p.code].enabled);
+
+      if (visibleProds.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-stone-200 bg-stone-50/60 px-3 py-4 text-center text-xs text-stone-500 leading-relaxed">
+            尚未加入任何商品。<br/>
+            請於上方<strong>輸入商品代號／名稱</strong>搜尋加入，或直接<strong>上傳建議書截圖／PDF</strong>自動帶入。
+          </div>
+        `;
+        return;
+      }
+
+      visibleProds.forEach(prod => {
         const st = state.riders[prod.code];
         const isCustom = !!prod.isCustom;
         const row = document.createElement("div");
@@ -2670,113 +2756,6 @@
       }
     }
 
-    function buildPartnerExtraRules() {
-      const list = document.getElementById("partnerExtraRulesList");
-      list.innerHTML = "";
-      if (sessionExtraRules.length === 0) {
-        list.innerHTML = '<div class="text-xs text-stone-400 py-1">尚未新增額外規則，點右上方「＋新增規則」即可加減任一欄位額度。</div>';
-        return;
-      }
-
-      const adjustableFields = OVERRIDE_FIELDS.filter(f => f.key !== "cancerNew");
-      sessionExtraRules.forEach((rule, idx) => {
-        const row = document.createElement("div");
-        row.className = "rounded-xl border border-stone-200 bg-stone-50/80 p-2 space-y-1.5 text-xs";
-
-        const top = document.createElement("div");
-        top.className = "flex items-center gap-1.5 flex-wrap";
-
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = !!rule.enabled;
-        cb.className = "h-3.5 w-3.5 rounded border-stone-300 text-emerald-700";
-        cb.addEventListener("change", () => {
-          rule.enabled = cb.checked;
-          updatePartnerRuleBadge();
-          renderAll();
-        });
-
-        const selField = document.createElement("select");
-        selField.className = "rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-800 flex-1 min-w-[110px]";
-        adjustableFields.forEach(f => {
-          const o = document.createElement("option");
-          o.value = f.key;
-          o.textContent = f.label;
-          if (rule.field === f.key) o.selected = true;
-          selField.appendChild(o);
-        });
-        selField.addEventListener("change", () => { rule.field = selField.value; renderAll(); });
-
-        const selOp = document.createElement("select");
-        selOp.className = "rounded-lg border border-stone-300 bg-white px-1.5 py-1 text-xs font-bold text-stone-800";
-        [{ v: "add", t: "＋增加" }, { v: "sub", t: "－減少" }].forEach(op => {
-          const o = document.createElement("option");
-          o.value = op.v;
-          o.textContent = op.t;
-          if (rule.op === op.v) o.selected = true;
-          selOp.appendChild(o);
-        });
-        selOp.addEventListener("change", () => { rule.op = selOp.value; renderAll(); });
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.textContent = "刪除";
-        delBtn.className = "px-2 py-1 rounded-md text-[11px] font-medium text-red-600 hover:bg-red-50";
-        delBtn.addEventListener("click", () => {
-          sessionExtraRules.splice(idx, 1);
-              updatePartnerRuleBadge();
-          renderAll();
-        });
-
-        top.appendChild(cb);
-        top.appendChild(selField);
-        top.appendChild(selOp);
-        top.appendChild(delBtn);
-
-        const bottom = document.createElement("div");
-        bottom.className = "flex items-center gap-1.5 pl-5";
-
-        const inpAmt = document.createElement("input");
-        inpAmt.type = "number";
-        inpAmt.min = "0";
-        inpAmt.step = "any";
-        inpAmt.value = rule.amount;
-        inpAmt.placeholder = "金額";
-        inpAmt.className = "w-20 rounded-lg border border-stone-300 bg-white px-2 py-1 text-right text-xs font-semibold";
-        inpAmt.addEventListener("input", () => {
-          rule.amount = Number(inpAmt.value) || 0;
-          updatePartnerRuleBadge();
-          renderAll();
-        });
-
-        const selUnit = document.createElement("select");
-        selUnit.className = "rounded-lg border border-stone-300 bg-white px-1.5 py-1 text-xs";
-        [{ v: "yuan", t: "元" }, { v: "wan", t: "萬元" }].forEach(u => {
-          const o = document.createElement("option");
-          o.value = u.v;
-          o.textContent = u.t;
-          if (rule.unit === u.v) o.selected = true;
-          selUnit.appendChild(o);
-        });
-        selUnit.addEventListener("change", () => { rule.unit = selUnit.value; renderAll(); });
-
-        const inpNote = document.createElement("input");
-        inpNote.type = "text";
-        inpNote.value = rule.note || "";
-        inpNote.placeholder = "備註（例：加計團保）";
-        inpNote.className = "flex-1 min-w-0 rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs";
-        inpNote.addEventListener("input", () => { rule.note = inpNote.value; renderAll(); });
-
-        bottom.appendChild(inpAmt);
-        bottom.appendChild(selUnit);
-        bottom.appendChild(inpNote);
-
-        row.appendChild(top);
-        row.appendChild(bottom);
-        list.appendChild(row);
-      });
-    }
-
     function syncStaticInputs() {
       const proxyUrl = (teamConfig.aiProxyUrl || "").trim();
       const proxyInp = document.getElementById("inputAiProxyUrl");
@@ -2975,6 +2954,34 @@
       buildOverrideInputs();
       renderAll();
       showToast("已載入「Evans (50歲)」");
+    });
+
+    const prodSearchEl = document.getElementById("inputProductSearch");
+    prodSearchEl.addEventListener("input", e => renderProductSearchDropdown(e.target.value));
+    prodSearchEl.addEventListener("focus", e => { if (e.target.value.trim()) renderProductSearchDropdown(e.target.value); });
+    prodSearchEl.addEventListener("blur", () => {
+      setTimeout(() => document.getElementById("productSearchDropdown").classList.add("hidden"), 150);
+    });
+    prodSearchEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const q = prodSearchEl.value.trim().toLowerCase();
+        if (!q) return;
+        const first = getAllProducts().find(p => `${p.code} ${p.name} ${p.hint || ""}`.toLowerCase().includes(q));
+        if (first) {
+          ensureRidersSynced();
+          state.riders[first.code].enabled = true;
+          prodSearchEl.value = "";
+          document.getElementById("productSearchDropdown").classList.add("hidden");
+          buildRiderControls();
+          renderAll();
+          showToast(`已加入「${first.code} ${first.name}」`);
+        }
+      }
+    });
+    document.getElementById("btnToggleShowAll").addEventListener("click", () => {
+      adminShowAllProducts = !adminShowAllProducts;
+      buildRiderControls();
     });
 
     document.getElementById("btnClearAll").addEventListener("click", () => {
@@ -3330,6 +3337,9 @@ ${JSON.stringify(knownList)}
     } catch (e) {}
 
     state = buildDefaultEvansState();
+    state.clientName = "";
+    state.clientAge = 30;
+    Object.keys(state.riders).forEach(k => { state.riders[k].enabled = false; });
     syncStaticInputs();
     syncAdminUI();
     buildOverrideInputs();
