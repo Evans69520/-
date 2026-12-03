@@ -2123,7 +2123,22 @@
       });
       dd.innerHTML = "";
       if (matches.length === 0) {
-        dd.innerHTML = '<div class="px-3 py-2.5 text-xs text-stone-400">找不到相符的商品，可嘗試輸入其他關鍵字或直接上傳建議書 PDF／截圖</div>';
+        const aiBtn = document.createElement("button");
+        aiBtn.type = "button";
+        aiBtn.className = "w-full text-left px-3 py-2.5 bg-sky-50/80 hover:bg-sky-100 transition flex items-center justify-between gap-2";
+        aiBtn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-sky-900">商品庫未收錄「${queryText.trim()}」</div>
+            <div class="text-[11px] text-sky-700">點此自動上網搜尋富邦條款並換算加入雙十字</div>
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-semibold">上網搜尋加入</span>
+        `;
+        aiBtn.addEventListener("mousedown", e => {
+          e.preventDefault();
+          dd.classList.add("hidden");
+          searchProductWithAi(queryText.trim());
+        });
+        dd.appendChild(aiBtn);
         dd.classList.remove("hidden");
         return;
       }
@@ -2154,7 +2169,132 @@
         });
         dd.appendChild(btn);
       });
+      const fallbackBtn = document.createElement("button");
+      fallbackBtn.type = "button";
+      fallbackBtn.className = "w-full text-left px-3 py-2 bg-stone-50 hover:bg-sky-50 transition flex items-center justify-between gap-2 text-xs text-sky-800";
+      fallbackBtn.innerHTML = `<span>不是以上商品？點此上網搜尋「<strong>${queryText.trim()}</strong>」條款</span><span class="font-semibold shrink-0">上網搜尋 →</span>`;
+      fallbackBtn.addEventListener("mousedown", e => {
+        e.preventDefault();
+        dd.classList.add("hidden");
+        searchProductWithAi(queryText.trim());
+      });
+      dd.appendChild(fallbackBtn);
       dd.classList.remove("hidden");
+    }
+
+    async function searchProductWithAi(queryText) {
+      const q = (queryText || "").trim();
+      if (!q) return;
+      const proxyUrl = (teamConfig.aiProxyUrl || "").trim();
+      if (!proxyUrl) {
+        showToast("管理員尚未連結雲端代理網址，暫無法上網搜尋未建檔商品", true);
+        return;
+      }
+
+      const searchInp = document.getElementById("inputProductSearch");
+      const statusBox = document.getElementById("uploadStatusBox");
+      const statusText = document.getElementById("uploadStatusText");
+      const clearAiBtn = document.getElementById("btnClearSessionAi");
+
+      searchInp.disabled = true;
+      if (statusBox) statusBox.classList.remove("hidden");
+      if (statusText) statusText.textContent = `正在上網搜尋「${q}」的保險條款並換算雙十字規則...`;
+      showToast(`正在上網搜尋「${q}」條款，請稍候...`);
+
+      try {
+        const prompt = `你是台灣保險條款專家（以富邦人壽商品優先，若是其他保險公司商品也請查詢）。
+請使用 Google 搜尋查詢商品代號或名稱為「${q}」的保險商品官方給付項目與投保規則，並換算成雙十字保障圖所需的規則格式。
+
+規則定義：
+- 「unit」只能是 "元"、"萬元" 或 "單位"。
+- 「min」、「max」、「step」依投保規則填入最低保額、最高保額與增減級距；「defaultAmt」填常見投保保額（介於 min 與 max 之間）。
+- 「rules」內的所有數值，皆代表「每輸入 1 單位（或 1 元 / 1 萬元）保額」所對應的新台幣「元數」，沒有該項給付請填 0：
+  - hosp: 疾病住院日額（只看 1~30 天內一般病房＋住院看護＋出院療養加總）
+  - misc: 住院醫療雜費上限
+  - surgOutMin / surgOutMax: 門診手術下限與上限
+  - surgInMin / surgInMax: 住院手術下限與上限
+  - accOut: 意外門診實支
+  - accHosp: 意外住院日額
+  - fracMin / fracMax: 意外骨折下限與上限
+  - ciMin / ciMax: 重大傷病/重大疾病下限與上限
+  - cInitMin / cInitMax: 癌症初次罹患下限與上限
+  - cHosp: 癌症住院日額（含出院療養）
+  - cSurgMin / cSurgMax: 癌症手術下限與上限
+  - cChemo: 癌症化放療日額
+  - death: 一般身故／意外身故保險金
+  - disMin / disMax: 失能保險金下限與上限（1~11級）
+  - burnMin / burnMax: 重大燒燙傷下限與上限
+
+請嚴格只回傳一個 JSON 區塊（用 \`\`\`json ... \`\`\` 包起來），格式如下（若完全查無此商品，found 請填 false）：
+{
+  "found": true,
+  "code": "AJC1",
+  "name": "商品完整名稱",
+  "category": "醫療 或 防癌 或 重傷 或 意外 或 主約壽險",
+  "unit": "萬元",
+  "min": 10,
+  "max": 200,
+  "step": 10,
+  "defaultAmt": 100,
+  "hint": "簡短給付摘要（AI 搜尋試算）",
+  "rules": {
+    "hosp": 0, "misc": 0, "surgOutMin": 0, "surgOutMax": 0, "surgInMin": 0, "surgInMax": 0,
+    "accOut": 0, "accHosp": 0, "fracMin": 0, "fracMax": 0,
+    "ciMin": 0, "ciMax": 0, "cInitMin": 0, "cInitMax": 0, "cHosp": 0, "cChemo": 0, "cSurgMin": 0, "cSurgMax": 0,
+    "death": 0, "disMin": 0, "disMax": 0, "burnMin": 0, "burnMax": 0
+  }
+}`;
+
+        const resp = await fetch(proxyUrl, {
+          method: "POST",
+          mode: "cors",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await resp.json();
+        if (data.error) throw new Error(data.error.message || data.error);
+        const textOut = data.text || (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n");
+        const parsed = extractJsonFromText(textOut);
+
+        if (!parsed || parsed.found === false || !parsed.code) {
+          throw new Error(`網路上查無「${q}」的商品條款，請確認代號或名稱是否正確`);
+        }
+
+        const code = String(parsed.code).trim().toUpperCase();
+        const existingIdx = sessionAiProducts.findIndex(p => p.code === code);
+        const prod = {
+          code,
+          name: parsed.name || code,
+          category: ["醫療", "防癌", "重傷", "意外", "主約壽險"].includes(parsed.category) ? parsed.category : "醫療",
+          type: "number",
+          unit: ["元", "萬元", "單位"].includes(parsed.unit) ? parsed.unit : "單位",
+          step: Number(parsed.step) || 1,
+          min: Number(parsed.min) || 0,
+          max: Number(parsed.max) || 99999,
+          defaultAmt: Number(parsed.defaultAmt) || Number(parsed.min) || 1,
+          hint: parsed.hint || "AI 搜尋試算（請核對條款）",
+          isCustom: true,
+          status: "approved",
+          rules: parsed.rules || {}
+        };
+        if (existingIdx >= 0) sessionAiProducts[existingIdx] = prod;
+        else sessionAiProducts.push(prod);
+
+        state.riders[code] = { enabled: true, amount: prod.defaultAmt };
+        searchInp.value = "";
+        buildRiderControls();
+        renderAll();
+
+        if (statusText) statusText.textContent = `已上網查得並加入「${code} ${prod.name}」（AI 試算，可於下方調整保額）`;
+        if (clearAiBtn) clearAiBtn.classList.remove("hidden");
+        showToast(`已上網搜尋並加入「${code} ${prod.name}」！`);
+      } catch (err) {
+        if (statusText) statusText.textContent = "搜尋失敗：" + (err.message || err);
+        showToast("搜尋失敗：" + (err.message || err), true);
+      } finally {
+        searchInp.disabled = false;
+      }
     }
 
     function buildRiderControls() {
@@ -2968,14 +3108,16 @@
         const q = prodSearchEl.value.trim().toLowerCase();
         if (!q) return;
         const first = getAllProducts().find(p => `${p.code} ${p.name} ${p.hint || ""}`.toLowerCase().includes(q));
+        document.getElementById("productSearchDropdown").classList.add("hidden");
         if (first) {
           ensureRidersSynced();
           state.riders[first.code].enabled = true;
           prodSearchEl.value = "";
-          document.getElementById("productSearchDropdown").classList.add("hidden");
           buildRiderControls();
           renderAll();
           showToast(`已加入「${first.code} ${first.name}」`);
+        } else {
+          searchProductWithAi(prodSearchEl.value.trim());
         }
       }
     });
