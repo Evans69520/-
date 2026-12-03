@@ -444,13 +444,13 @@
             class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-700 text-white hover:bg-indigo-800 shadow-sm transition flex items-center gap-1.5">
             <span>下載可編輯 PPTX</span>
           </button>
+          <button id="btnExportKeynote" type="button"
+            class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 shadow-sm transition flex items-center gap-1.5">
+            <span>下載 Keynote 專用版</span>
+          </button>
           <button id="btnExportPng" type="button"
             class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-amber-500 text-white hover:bg-amber-600 shadow-sm transition">
             下載高解析 PNG
-          </button>
-          <button id="btnCopyText" type="button"
-            class="px-3 py-2 rounded-xl text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200 transition">
-            複製文字明細
           </button>
         </div>
       </div>
@@ -2802,7 +2802,7 @@
       }, 3000);
     }
 
-    function exportPptx() {
+    function exportPptx(forKeynote = false) {
       if (typeof PptxGenJS === "undefined") {
         showToast("PPTX 匯出模組載入中，請稍候再試", true);
         return;
@@ -2837,18 +2837,18 @@
             { text: values.lifeAmt, options: { fontSize: values.lifeAmt.length >= 5 ? 13 : 16, bold: true, color: "52483E" } }
           ], {
             x: 4.22, y: 2.61, w: 1.56, h: 1.56, align: "center", valign: "middle",
-            fontFace: "Microsoft JhengHei", margin: 2
+            fontFace: forKeynote ? "PingFang TC" : "Microsoft JhengHei", margin: 2
           });
         } else {
           slide.addText(clientName, {
             x: 4.22, y: 2.61, w: 1.56, h: 1.56, align: "center", valign: "middle",
-            fontFace: "Microsoft JhengHei", fontSize: clientName.length >= 5 ? 18 : 22, bold: true, color: "2B1699", margin: 2
+            fontFace: forKeynote ? "PingFang TC" : "Microsoft JhengHei", fontSize: clientName.length >= 5 ? 18 : 22, bold: true, color: "2B1699", margin: 2
           });
         }
 
         const addTxt = (txt, x, y, w, h, opts = {}) => {
           slide.addText(txt || "", {
-            x, y, w, h, fontFace: "Microsoft JhengHei", fontSize: opts.size || 20,
+            x, y, w, h, fontFace: forKeynote ? "PingFang TC" : "Microsoft JhengHei", fontSize: opts.size || 20,
             bold: !!opts.bold, color: opts.color || "52483E", align: opts.align || "left", valign: "middle", margin: 1
           });
         };
@@ -2900,8 +2900,9 @@
         const noteLines = breakdown.map(b => `${b.group}-${b.item}：${values[b.key]}（${b.formula}）`);
         slide.addNotes(`${clientName}（${state.clientAge}歲）雙十字保障加總明細：\n` + noteLines.join("\n"));
 
-        pptx.writeFile({ fileName: `${clientName}_雙十字保障圖.pptx` });
-        showToast(`已下載「${clientName}_雙十字保障圖.pptx」`);
+        const fname = forKeynote ? `${clientName}_雙十字保障圖_Keynote用.pptx` : `${clientName}_雙十字保障圖.pptx`;
+        pptx.writeFile({ fileName: fname });
+        showToast(forKeynote ? `已下載 Keynote 專用版「${fname}」（Mac／iPad 直接用 Keynote 開啟即可編輯）` : `已下載「${fname}」`);
       } catch (err) {
         showToast("匯出 PPTX 時發生錯誤：" + (err.message || err), true);
       }
@@ -3380,9 +3381,9 @@
     });
 
     // Exports
-    document.getElementById("btnExportPptx").addEventListener("click", exportPptx);
+    document.getElementById("btnExportPptx").addEventListener("click", () => exportPptx(false));
+    document.getElementById("btnExportKeynote").addEventListener("click", () => exportPptx(true));
     document.getElementById("btnExportPng").addEventListener("click", exportPng);
-    document.getElementById("btnCopyText").addEventListener("click", copyTextSummary);
 
     // =========================================================================
     // 6B. PROPOSAL IMAGE / PDF UPLOAD + GEMINI VISION + WEB SEARCH
