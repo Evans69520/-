@@ -726,7 +726,8 @@
               <label>癌症初次(下限)<input id="pm_cInitMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
               <label>癌症初次(上限)<input id="pm_cInitMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
               <label>癌症住院(含療養)<input id="pm_cHosp" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
-              <label>癌症化放(日額)<input id="pm_cChemo" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症化放(下限)<input id="pm_cChemoMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
+              <label>癌症化放(上限)<input id="pm_cChemoMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
               <label>癌症手術(下限)<input id="pm_cSurgMin" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
               <label>癌症手術(上限)<input id="pm_cSurgMax" type="number" step="any" value="0" class="mt-0.5 w-full rounded border border-stone-300 px-2 py-1" /></label>
             </div>
@@ -817,7 +818,7 @@
     const RULE_INPUT_KEYS = [
       "hosp", "misc", "surgOutMin", "surgOutMax", "surgInMin", "surgInMax",
       "accOut", "accHosp", "fracMin", "fracMax",
-      "ciMin", "ciMax", "cInitMin", "cInitMax", "cHosp", "cChemo", "cSurgMin", "cSurgMax",
+      "ciMin", "ciMax", "cInitMin", "cInitMax", "cHosp", "cChemoMin", "cChemoMax", "cSurgMin", "cSurgMax",
       "death", "disMin", "disMax", "burnMin", "burnMax"
     ];
 
@@ -1262,13 +1263,13 @@
         cInitItems.push({ min: cwr3 * 10000, max: cwr3 * 100000, label: `CWR3 ${cwr3}單位 (${fmtRange(cwr3 * 10000, cwr3 * 100000)})` });
         cHospItems.push({ v: cwr3 * 1800, label: `CWR3 ${cwr3 * 1800}` });
         cSurgItems.push({ min: cwr3 * 3000, max: cwr3 * 20000, label: `CWR3 ${fmtRange(cwr3 * 3000, cwr3 * 20000)}` });
-        cChemoItems.push({ v: cwr3 * 1000, label: `CWR3 ${cwr3 * 1000}` });
+        cChemoItems.push({ min: cwr3 * 1000, max: cwr3 * 1000, label: `CWR3 ${cwr3 * 1000}` });
       }
       if (pcc5 > 0) {
         cInitItems.push({ min: pcc5 * 7500, max: pcc5 * 50000, label: `PCC5 ${pcc5}單位 (${fmtRange(pcc5 * 7500, pcc5 * 50000)})` });
         cHospItems.push({ v: pcc5 * 1800, label: `PCC5 ${pcc5 * 1800}` });
         cSurgItems.push({ min: pcc5 * 2250, max: pcc5 * 15000, label: `PCC5 ${fmtRange(pcc5 * 2250, pcc5 * 15000)}` });
-        cChemoItems.push({ v: pcc5 * 1000, label: `PCC5 ${pcc5 * 1000}` });
+        cChemoItems.push({ min: pcc5 * 1000, max: pcc5 * 1000, label: `PCC5 ${pcc5 * 1000}` });
       }
       activeCustom.forEach(({ cp, amt }) => {
         const imn = (cp.rules.cInitMin || 0) * amt, imx = (cp.rules.cInitMax || 0) * amt;
@@ -1277,8 +1278,9 @@
         if (ch > 0) cHospItems.push({ v: ch, label: `${cp.code} ${Math.round(ch)}` });
         const smn = (cp.rules.cSurgMin || 0) * amt, smx = (cp.rules.cSurgMax || 0) * amt;
         if (smx > 0) cSurgItems.push({ min: smn, max: smx, label: `${cp.code} ${fmtRange(smn, smx)}` });
-        const cm = (cp.rules.cChemo || 0) * amt;
-        if (cm > 0) cChemoItems.push({ v: cm, label: `${cp.code} ${Math.round(cm)}` });
+        const cmMin = (cp.rules.cChemoMin ?? cp.rules.cChemo ?? 0) * amt;
+        const cmMax = (cp.rules.cChemoMax ?? cp.rules.cChemo ?? 0) * amt;
+        if (cmMax > 0) cChemoItems.push({ min: cmMin > 0 ? cmMin : cmMax, max: cmMax, label: `${cp.code} ${fmtRange(cmMin, cmMax)}` });
       });
 
       let cInitMin = 0, cInitMax = 0;
@@ -1310,10 +1312,10 @@
         res.cancerSurg = "";
       }
 
-      const cChemo = aggScalar(cChemoItems);
-      if (cChemo > 0) {
-        res.cancerChemo = `${Math.round(cChemo)}`;
-        breakdown.push({ group: "大疾病", item: "癌症化放", key: "cancerChemo", formula: cChemoItems.map(i => i.label).join(isMaxOnly ? " / 取最高 " : " ＋ ") });
+      const [cChemoMin, cChemoMax] = aggRange(cChemoItems, true);
+      if (cChemoMax > 0) {
+        res.cancerChemo = fmtRange(cChemoMin, cChemoMax);
+        breakdown.push({ group: "大疾病", item: "癌症化放", key: "cancerChemo", formula: cChemoItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") });
       } else {
         res.cancerChemo = "";
       }
@@ -1398,8 +1400,8 @@
       if (res.burn) breakdown.push({ group: "大意外", item: "重大燒燙", key: "burn", formula: burnItems.map(i => i.label).join(isMaxOnly ? " / 取極值 " : " ＋ ") });
 
       // Apply Partner Session-Only Extra Rules (+ / - adjustments)
-      const SINGLE_NUM_KEYS = new Set(["hosp", "misc", "accOut", "accHosp", "cancerHosp", "cancerChemo", "death"]);
-      const RANGE_KEYS = new Set(["surgOut", "surgIn", "fracture", "ci", "cancerInit", "cancerSurg", "disability", "burn"]);
+      const SINGLE_NUM_KEYS = new Set(["hosp", "misc", "accOut", "accHosp", "cancerHosp", "death"]);
+      const RANGE_KEYS = new Set(["surgOut", "surgIn", "fracture", "ci", "cancerInit", "cancerSurg", "cancerChemo", "disability", "burn"]);
       const numStore = {
         hosp: [diseaseHosp, diseaseHosp],
         surgOut: [surgOutMin, surgOutMax],
@@ -1412,7 +1414,7 @@
         cancerInit: [cInitMin, cInitMax],
         cancerHosp: [cHospItems.length > 0 ? Number(res.cancerHosp || 0) : 0, cHospItems.length > 0 ? Number(res.cancerHosp || 0) : 0],
         cancerSurg: [cSurgMin, cSurgMax],
-        cancerChemo: [cChemo, cChemo],
+        cancerChemo: [cChemoMin, cChemoMax],
         death: [state.clientAge < 15 ? 0 : deathTotal, state.clientAge < 15 ? 0 : deathTotal],
         disability: [disMin, disMax],
         burn: [burnMin, burnMax]
@@ -1433,7 +1435,7 @@
 
         const [mn, mx] = numStore[k];
         if (SINGLE_NUM_KEYS.has(k)) {
-          if (k === "hosp" || k === "accHosp" || k === "cancerHosp" || k === "cancerChemo") {
+          if (k === "hosp" || k === "accHosp" || k === "cancerHosp") {
             res[k] = mx > 0 ? `${Math.round(mx)}` : "";
           } else {
             res[k] = mx > 0 ? fmtNum(mx) : "";
@@ -1785,7 +1787,11 @@
       document.getElementById("pmHint").value = existing ? (existing.hint || "") : "";
 
       RULE_INPUT_KEYS.forEach(k => {
-        document.getElementById(`pm_${k}`).value = existing && existing.rules ? (existing.rules[k] || 0) : 0;
+        let val = existing && existing.rules ? (existing.rules[k] || 0) : 0;
+        if ((k === "cChemoMin" || k === "cChemoMax") && !val && existing && existing.rules && existing.rules.cChemo) {
+          val = existing.rules.cChemo;
+        }
+        document.getElementById(`pm_${k}`).value = val;
       });
       document.getElementById("productModal").classList.remove("hidden");
     }
@@ -2314,7 +2320,7 @@
   - cInitMin / cInitMax: 癌症初次罹患下限與上限
   - cHosp: 癌症住院日額（含出院療養）
   - cSurgMin / cSurgMax: 癌症手術下限與上限
-  - cChemo: 癌症化放療日額
+  - cChemoMin / cChemoMax: 癌症化療與放療日額的下限與上限（若化療與放療金額相同填同值；若不同如化療800、放療1000則填 min=800, max=1000）
   - death: 一般身故／意外身故保險金
   - disMin / disMax: 失能保險金下限與上限（1~11級）
   - burnMin / burnMax: 重大燒燙傷下限與上限
@@ -2334,7 +2340,7 @@
   "rules": {
     "hosp": 0, "misc": 0, "surgOutMin": 0, "surgOutMax": 0, "surgInMin": 0, "surgInMax": 0,
     "accOut": 0, "accHosp": 0, "fracMin": 0, "fracMax": 0,
-    "ciMin": 0, "ciMax": 0, "cInitMin": 0, "cInitMax": 0, "cHosp": 0, "cChemo": 0, "cSurgMin": 0, "cSurgMax": 0,
+    "ciMin": 0, "ciMax": 0, "cInitMin": 0, "cInitMax": 0, "cHosp": 0, "cChemoMin": 0, "cChemoMax": 0, "cSurgMin": 0, "cSurgMax": 0,
     "death": 0, "disMin": 0, "disMax": 0, "burnMin": 0, "burnMax": 0
   }
 }`;
@@ -2647,7 +2653,11 @@
       document.getElementById("pmHint").value = existing ? (existing.hint || "") : "";
 
       RULE_INPUT_KEYS.forEach(k => {
-        document.getElementById(`pm_${k}`).value = existing && existing.rules ? (existing.rules[k] || 0) : 0;
+        let val = existing && existing.rules ? (existing.rules[k] || 0) : 0;
+        if ((k === "cChemoMin" || k === "cChemoMax") && !val && existing && existing.rules && existing.rules.cChemo) {
+          val = existing.rules.cChemo;
+        }
+        document.getElementById(`pm_${k}`).value = val;
       });
       document.getElementById("productModal").classList.remove("hidden");
     }
@@ -3507,7 +3517,7 @@
        - cInitMin / cInitMax: 癌症初次罹患下限與上限
        - cHosp: 癌症住院日額（含出院療養）
        - cSurgMin / cSurgMax: 癌症手術下限與上限
-       - cChemo: 癌症化放療日額
+       - cChemoMin / cChemoMax: 癌症化療與放療日額的下限與上限（若化療與放療金額相同填同值；若不同如化療800、放療1000則填 min=800, max=1000）
        - death: 一般身故／意外身故保險金
        - disMin / disMax: 失能保險金下限與上限（1~11級）
        - burnMin / burnMax: 重大燒燙傷下限與上限
@@ -3538,7 +3548,7 @@ ${JSON.stringify(knownList)}
       "rules": {
         "hosp": 0, "misc": 0, "surgOutMin": 0, "surgOutMax": 0, "surgInMin": 0, "surgInMax": 0,
         "accOut": 0, "accHosp": 0, "fracMin": 0, "fracMax": 0,
-        "ciMin": 0, "ciMax": 0, "cInitMin": 0, "cInitMax": 0, "cHosp": 0, "cChemo": 0, "cSurgMin": 0, "cSurgMax": 0,
+        "ciMin": 0, "ciMax": 0, "cInitMin": 0, "cInitMax": 0, "cHosp": 0, "cChemoMin": 0, "cChemoMax": 0, "cSurgMin": 0, "cSurgMax": 0,
         "death": 0, "disMin": 0, "disMax": 0, "burnMin": 0, "burnMax": 0
       }
     }
