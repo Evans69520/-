@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>富邦雙十字保障圖產生器｜建議書一鍵轉 PPTX / PNG</title>
+  <title>雙十字保障圖產生器｜建議書一鍵轉 PPTX / PNG</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <!-- 團隊共用規則與商品庫（由管理員更新並匯出發佈版） -->
@@ -55,7 +55,7 @@
               夥伴模式
             </span>
           </div>
-          <p class="text-xs text-stone-500">富邦人壽建議書自動加總｜可即時預覽並匯出可編輯 PPTX / PNG</p>
+          <p class="text-xs text-stone-500">建議書自動加總｜可即時預覽並匯出可編輯 PPTX / PNG</p>
         </div>
       </div>
 
@@ -625,7 +625,7 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl border border-stone-200">
       <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
         <div>
-          <h3 id="productModalTitle" class="text-base font-bold text-stone-900">新增富邦商品規則</h3>
+          <h3 id="productModalTitle" class="text-base font-bold text-stone-900">新增商品規則</h3>
           <p class="text-xs text-stone-500">填寫「每 1 單位（或每 1 元／每 1 萬元）保額」對應的各項理賠金額（單位：元），留 0 表示無此給付。</p>
         </div>
         <button id="btnCloseProductModal" type="button" class="text-stone-400 hover:text-stone-700 text-xl font-bold px-2">×</button>
@@ -1770,7 +1770,7 @@
     // =========================================================================
     function openProductModal(existing = null) {
       editingCustomCode = existing ? existing.code : null;
-      document.getElementById("productModalTitle").textContent = existing ? `編輯商品規則：${existing.code}` : "新增富邦商品規則";
+      document.getElementById("productModalTitle").textContent = existing ? `編輯商品規則：${existing.code}` : "新增商品規則";
       document.getElementById("btnDeleteProduct").classList.toggle("hidden", !existing);
 
       document.getElementById("pmCode").value = existing ? existing.code : "";
@@ -2223,7 +2223,7 @@
         aiBtn.innerHTML = `
           <div class="min-w-0">
             <div class="text-xs font-bold text-sky-900">商品庫未收錄「${queryText.trim()}」</div>
-            <div class="text-[11px] text-sky-700">點此自動上網搜尋富邦條款並換算加入雙十字</div>
+            <div class="text-[11px] text-sky-700">點此自動上網搜尋商品條款並換算加入雙十字</div>
           </div>
           <span class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-semibold">上網搜尋加入</span>
         `;
@@ -2632,7 +2632,7 @@
     // =========================================================================
     function openProductModal(existing = null) {
       editingCustomCode = existing ? existing.code : null;
-      document.getElementById("productModalTitle").textContent = existing ? `編輯商品規則：${existing.code}` : "新增富邦商品規則";
+      document.getElementById("productModalTitle").textContent = existing ? `編輯商品規則：${existing.code}` : "新增商品規則";
       document.getElementById("btnDeleteProduct").classList.toggle("hidden", !existing);
 
       document.getElementById("pmCode").value = existing ? existing.code : "";
