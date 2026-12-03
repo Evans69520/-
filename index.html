@@ -188,6 +188,62 @@
         <div id="riderListContainer" class="space-y-2.5"></div>
       </div>
 
+      <!-- Cancer New-Style Therapy (Handwritten) & Waiver Selection Card -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-stone-800 mb-2 flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-rose-600 inline-block"></span>
+            癌症「新式」療法（手寫填入）
+          </h2>
+          <input id="inputCancerNew" type="text" autocomplete="off"
+            placeholder="可自由輸入文字與金額（例：標靶10萬、重粒子30萬）"
+            class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+
+        <div class="pt-3 border-t border-stone-100 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-stone-800 flex items-center gap-2">
+              <span class="w-1.5 h-4 rounded-full bg-indigo-700 inline-block"></span>
+              豁免保費設定
+            </h2>
+            <div class="inline-flex rounded-lg border border-stone-300 bg-stone-100 p-0.5 text-xs font-semibold">
+              <button id="btnWaiverNo" type="button" class="px-3 py-1 rounded-md bg-white text-stone-900 shadow-xs transition">無</button>
+              <button id="btnWaiverYes" type="button" class="px-3 py-1 rounded-md text-stone-600 hover:text-stone-900 transition">有</button>
+            </div>
+          </div>
+
+          <div id="waiverOptionsPanel" class="hidden rounded-xl bg-indigo-50/60 border border-indigo-200 p-3 space-y-2.5">
+            <div class="text-xs font-semibold text-indigo-950">請勾選豁免項目（可複選）：</div>
+            <div id="waiverCheckboxesGrid" class="flex flex-wrap gap-1.5">
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-stone-800 cursor-pointer hover:bg-indigo-50">
+                <input type="checkbox" value="1-6級失能" class="waiver-cb h-3.5 w-3.5 rounded text-indigo-700" /> 1-6級失能
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-stone-800 cursor-pointer hover:bg-indigo-50">
+                <input type="checkbox" value="2-6級意外失能" class="waiver-cb h-3.5 w-3.5 rounded text-indigo-700" /> 2-6級意外失能
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-stone-800 cursor-pointer hover:bg-indigo-50">
+                <input type="checkbox" value="重大傷病" class="waiver-cb h-3.5 w-3.5 rounded text-indigo-700" /> 重大傷病
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-stone-800 cursor-pointer hover:bg-indigo-50">
+                <input type="checkbox" value="重大疾病" class="waiver-cb h-3.5 w-3.5 rounded text-indigo-700" /> 重大疾病
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-stone-800 cursor-pointer hover:bg-indigo-50">
+                <input type="checkbox" value="特定傷病" class="waiver-cb h-3.5 w-3.5 rounded text-indigo-700" /> 特定傷病
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-stone-800 cursor-pointer hover:bg-indigo-50">
+                <input type="checkbox" value="癌症" class="waiver-cb h-3.5 w-3.5 rounded text-indigo-700" /> 癌症
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-medium text-stone-800 cursor-pointer hover:bg-indigo-50">
+                <input type="checkbox" value="要保人豁免" class="waiver-cb h-3.5 w-3.5 rounded text-indigo-700" /> 要保人豁免
+              </label>
+            </div>
+            <input id="inputWaiverCustom" type="text" autocomplete="off"
+              placeholder="其他自訂豁免項目（選填，例：1-11級失能）"
+              class="w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+      </div>
+
       <!-- Partner Temporary Rule Adjustment (Session-Only, Resets on Close/Reload) -->
       <div id="partnerRulesCard" class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
         <button id="btnTogglePartnerRules" type="button"
@@ -452,8 +508,8 @@
               font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">長期照護或失能</text>
             <text x="500" y="652" text-anchor="middle" fill="#8C6A43" font-size="34" font-weight="700"
               font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">配偶/子女</text>
-            <text x="500" y="706" text-anchor="middle" fill="#2B1699" font-size="31" font-weight="700"
-              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">失能或重疾豁免</text>
+            <text id="svg_waiverText" x="500" y="706" text-anchor="middle" fill="#2B1699" font-size="29" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">豁免：無</text>
 
             <!-- QUADRANT 1: 小疾病 -->
             <text x="165" y="122" fill="#2B1699" font-size="29" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">住院</text>
@@ -806,7 +862,7 @@
       teamConfig.customProducts.forEach(cp => {
         riders[cp.code] = { enabled: false, amount: cp.defaultAmt || 1 };
       });
-      return { clientName: "Evans", clientAge: 50, riders, overrides: {} };
+      return { clientName: "Evans", clientAge: 50, riders, overrides: {}, cancerNewText: "", waiver: { has: false, types: [], custom: "" } };
     }
 
     let state = buildDefaultEvansState();
@@ -999,6 +1055,15 @@
         }
       }
       return flags;
+    }
+
+    function formatWaiverText() {
+      const w = state.waiver || { has: false, types: [], custom: "" };
+      if (!w.has) return "豁免：無";
+      const items = [...(w.types || [])];
+      const cust = (w.custom || "").trim();
+      if (cust) items.push(cust);
+      return items.length > 0 ? `豁免：有（${items.join("、")}）` : "豁免：有";
     }
 
     function computeValues() {
@@ -1243,7 +1308,10 @@
       } else {
         res.cancerChemo = "";
       }
-      res.cancerNew = "";
+      res.cancerNew = (state.cancerNewText || "").trim();
+      if (res.cancerNew) {
+        breakdown.push({ group: "大疾病", item: "癌症新式", key: "cancerNew", formula: "手寫輸入" });
+      }
 
       // 0. 中間圓圈 - 壽險額度 (XWS5 + 任何「主約壽險」類商品)
       const lifeItems = [];
@@ -1400,6 +1468,11 @@
         finalVals[f.key] = ov !== "" ? ov : (res[f.key] || "");
       }
 
+      const waiverDisplay = formatWaiverText();
+      finalVals.waiverText = waiverDisplay;
+      if (state.waiver && state.waiver.has) {
+        breakdown.push({ group: "豁免", item: "豁免保費", key: "waiverText", formula: waiverDisplay.replace(/^豁免：/, "") });
+      }
       return { values: finalVals, breakdown };
     }
 
@@ -1650,6 +1723,17 @@
       for (const f of OVERRIDE_FIELDS) {
         const el = document.getElementById(`svg_${f.key}`);
         if (el) el.textContent = values[f.key] || "";
+      }
+      const cNewEl = document.getElementById("svg_cancerNew");
+      if (cNewEl) {
+        const cLen = (values.cancerNew || "").length;
+        cNewEl.setAttribute("font-size", cLen > 12 ? "16" : cLen > 8 ? "19" : "23");
+      }
+      const wEl = document.getElementById("svg_waiverText");
+      if (wEl) {
+        const wTxt = values.waiverText || "豁免：無";
+        wEl.textContent = wTxt;
+        wEl.setAttribute("font-size", wTxt.length > 22 ? "19" : wTxt.length > 14 ? "23" : "29");
       }
 
       const tbody = document.getElementById("breakdownBody");
@@ -1916,7 +2000,8 @@
         addTxt("大意外", 8.46, 5.72, 1.30, 0.52, { size: 24, bold: true, color: "D49A00", align: "center" });
         addTxt("長期照護或失能", 3.20, 5.66, 3.60, 0.44, { size: 21, bold: true, color: "2B1699", align: "center" });
         addTxt("配偶/子女", 3.40, 6.14, 3.20, 0.52, { size: 26, bold: true, color: "8C6A43", align: "center" });
-        addTxt("失能或重疾豁免", 3.00, 6.72, 4.00, 0.48, { size: 24, bold: true, color: "2B1699", align: "center" });
+        const wTxtPptx = values.waiverText || "豁免：無";
+        addTxt(wTxtPptx, 1.20, 6.72, 7.60, 0.48, { size: wTxtPptx.length > 20 ? 16 : wTxtPptx.length > 12 ? 19 : 24, bold: true, color: "2B1699", align: "center" });
 
         addTxt("住院", 1.60, 0.90, 0.90, 0.46, { size: 22, bold: true, color: "2B1699" });
         addTxt(values.hosp, 3.12, 0.90, 1.70, 0.46, { size: 21 });
@@ -2501,6 +2586,17 @@
         const el = document.getElementById(`svg_${f.key}`);
         if (el) el.textContent = values[f.key] || "";
       }
+      const cNewEl = document.getElementById("svg_cancerNew");
+      if (cNewEl) {
+        const cLen = (values.cancerNew || "").length;
+        cNewEl.setAttribute("font-size", cLen > 12 ? "16" : cLen > 8 ? "19" : "23");
+      }
+      const wEl = document.getElementById("svg_waiverText");
+      if (wEl) {
+        const wTxt = values.waiverText || "豁免：無";
+        wEl.textContent = wTxt;
+        wEl.setAttribute("font-size", wTxt.length > 22 ? "19" : wTxt.length > 14 ? "23" : "29");
+      }
 
       const tbody = document.getElementById("breakdownBody");
       tbody.innerHTML = "";
@@ -2766,7 +2862,8 @@
         addTxt("大意外", 8.46, 5.72, 1.30, 0.52, { size: 24, bold: true, color: "D49A00", align: "center" });
         addTxt("長期照護或失能", 3.20, 5.66, 3.60, 0.44, { size: 21, bold: true, color: "2B1699", align: "center" });
         addTxt("配偶/子女", 3.40, 6.14, 3.20, 0.52, { size: 26, bold: true, color: "8C6A43", align: "center" });
-        addTxt("失能或重疾豁免", 3.00, 6.72, 4.00, 0.48, { size: 24, bold: true, color: "2B1699", align: "center" });
+        const wTxtPptx = values.waiverText || "豁免：無";
+        addTxt(wTxtPptx, 1.20, 6.72, 7.60, 0.48, { size: wTxtPptx.length > 20 ? 16 : wTxtPptx.length > 12 ? 19 : 24, bold: true, color: "2B1699", align: "center" });
 
         addTxt("住院", 1.60, 0.90, 0.90, 0.46, { size: 22, bold: true, color: "2B1699" });
         addTxt(values.hosp, 3.12, 0.90, 1.70, 0.46, { size: 21 });
@@ -2911,6 +3008,9 @@
         }
       }
       document.getElementById("inputName").value = state.clientName;
+      const cNewInp = document.getElementById("inputCancerNew");
+      if (cNewInp) cNewInp.value = state.cancerNewText || "";
+      syncWaiverUI();
       document.getElementById("inputAge").value = state.clientAge;
       document.getElementById("optSumSurgery").checked = !!teamConfig.options.sumSurgery;
       document.getElementById("optAdhCare").checked = !!teamConfig.options.adhCare;
@@ -2926,6 +3026,58 @@
       updateCustomLogicHint();
       updatePartnerRuleBadge();
     }
+
+    function syncWaiverUI() {
+      const w = state.waiver || { has: false, types: [], custom: "" };
+      const btnNo = document.getElementById("btnWaiverNo");
+      const btnYes = document.getElementById("btnWaiverYes");
+      const panel = document.getElementById("waiverOptionsPanel");
+      if (btnNo && btnYes && panel) {
+        if (w.has) {
+          btnYes.className = "px-3 py-1 rounded-md bg-indigo-700 text-white shadow-xs transition";
+          btnNo.className = "px-3 py-1 rounded-md text-stone-600 hover:text-stone-900 transition";
+          panel.classList.remove("hidden");
+        } else {
+          btnNo.className = "px-3 py-1 rounded-md bg-white text-stone-900 shadow-xs transition";
+          btnYes.className = "px-3 py-1 rounded-md text-stone-600 hover:text-stone-900 transition";
+          panel.classList.add("hidden");
+        }
+      }
+      document.querySelectorAll(".waiver-cb").forEach(cb => {
+        cb.checked = (w.types || []).includes(cb.value);
+      });
+      const cInp = document.getElementById("inputWaiverCustom");
+      if (cInp) cInp.value = w.custom || "";
+    }
+
+    document.getElementById("inputCancerNew").addEventListener("input", e => {
+      state.cancerNewText = e.target.value;
+      renderAll();
+    });
+    document.getElementById("btnWaiverNo").addEventListener("click", () => {
+      state.waiver = { has: false, types: [], custom: "" };
+      syncWaiverUI();
+      renderAll();
+    });
+    document.getElementById("btnWaiverYes").addEventListener("click", () => {
+      if (!state.waiver) state.waiver = { has: true, types: [], custom: "" };
+      state.waiver.has = true;
+      syncWaiverUI();
+      renderAll();
+    });
+    document.querySelectorAll(".waiver-cb").forEach(cb => {
+      cb.addEventListener("change", () => {
+        if (!state.waiver) state.waiver = { has: true, types: [], custom: "" };
+        const checked = Array.from(document.querySelectorAll(".waiver-cb")).filter(x => x.checked).map(x => x.value);
+        state.waiver.types = checked;
+        renderAll();
+      });
+    });
+    document.getElementById("inputWaiverCustom").addEventListener("input", e => {
+      if (!state.waiver) state.waiver = { has: true, types: [], custom: "" };
+      state.waiver.custom = e.target.value;
+      renderAll();
+    });
 
     document.getElementById("inputName").addEventListener("input", e => { state.clientName = e.target.value; renderAll(); });
     document.getElementById("inputAge").addEventListener("input", e => {
