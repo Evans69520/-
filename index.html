@@ -110,11 +110,19 @@
           <span id="aiProxyReadyBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">尚未連結雲端辨識</span>
         </div>
 
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="text-stone-500">支援各家現售／停售保單，可一次選取多張合併</span>
+          <div class="inline-flex rounded-lg border border-stone-300 bg-stone-100 p-0.5 font-semibold shrink-0">
+            <button id="btnUploadModeReplace" type="button" class="px-2.5 py-0.5 rounded-md bg-white text-stone-900 shadow-xs transition">覆蓋重算</button>
+            <button id="btnUploadModeAppend" type="button" class="px-2.5 py-0.5 rounded-md text-stone-600 hover:text-stone-900 transition">累加合併</button>
+          </div>
+        </div>
+
         <label id="dropZoneProposal" for="inputProposalFile"
           class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50/70 hover:bg-sky-50/50 hover:border-sky-400 transition p-4 cursor-pointer text-center">
           <span class="text-sm font-semibold text-stone-700">點此選擇或拖曳「建議書截圖或PDF」</span>
-          <span class="text-[11px] text-stone-400 mt-0.5">支援 JPG、PNG、PDF｜自動帶入姓名、年齡、保額與搜尋未建檔商品</span>
-          <input id="inputProposalFile" type="file" accept="image/*,application/pdf" class="hidden" />
+          <span class="text-[11px] text-stone-400 mt-0.5">支援 JPG、PNG、PDF（可多選）｜自動辨識各家保單與上網查舊條款</span>
+          <input id="inputProposalFile" type="file" accept="image/*,application/pdf" multiple class="hidden" />
         </label>
 
         <div id="uploadStatusBox" class="hidden rounded-xl bg-stone-100 px-3 py-2 text-xs text-stone-700 flex items-center justify-between gap-2">
@@ -837,6 +845,7 @@
     let sessionCustomLogicText = "";
     let sessionAiProducts = [];
     let adminShowAllProducts = false;
+    let uploadAppendMode = false;
     let sessionAiRuleOverrides = {}; // { fieldKey: { value, reason } }
     let isAdmin = false;
     let editingCustomCode = null;
@@ -3440,48 +3449,68 @@
       return JSON.parse(m[1]);
     }
 
-    async function handleProposalUpload(file) {
-      if (!file) return;
+    async function handleProposalFiles(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (files.length === 0) return;
+
       const proxyUrl = (teamConfig.aiProxyUrl || "").trim();
       const statusBox = document.getElementById("uploadStatusBox");
       const statusText = document.getElementById("uploadStatusText");
       const clearAiBtn = document.getElementById("btnClearSessionAi");
 
       if (!proxyUrl) {
-        showToast("管理員尚未設定 AI 雲端辨識代理網址，請先使用下方商品清單勾選", true);
+        showToast("管理員尚未設定 AI 雲端辨識代理網址，請先使用下方商品清單搜尋", true);
         return;
       }
 
       statusBox.classList.remove("hidden");
       clearAiBtn.classList.add("hidden");
-      statusText.textContent = `正在讀取「${file.name}」並比對／搜尋商品條款中，請稍候...`;
 
-      try {
-        const { mimeType, data: base64Data } = await fileToPayload(file);
-        const knownList = getAllProducts(false).map(p => ({
-          code: p.code, name: p.name, unit: p.type === "select" ? "計劃別(1/2/3)" : p.unit, min: p.min, max: p.max
-        }));
+      const knownList = getAllProducts(false).map(p => ({
+        code: p.code, name: p.name, unit: p.type === "select" ? "計劃別(1/2/3)" : p.unit, min: p.min, max: p.max
+      }));
 
-        const prompt = `你是台灣保險建議書分析專家。請仔細閱讀這份上傳的保險建議書圖片或 PDF：
-1. 萃取出「客戶姓名 (clientName)」與「保險年齡 (clientAge，若找不到請填 null)」。
-2. 萃取出所有商品名稱、代號與保額：
-   - 若該商品已存在於以下「已建檔商品清單」中，請將它放進 matchedProducts（code 必須完全相符，amount 為純數字；若是 HSV1/HSV2/HSV3 請填 1/2/3）。
-   - 若該商品「不在」已建檔清單中，請使用 Google 搜尋查詢該商品的官方條款與給付內容，並依以下「雙十字規則」換算成每 1 單位（或 1 元 / 1 萬元）保額對應的新台幣元數，放進 unlistedProducts：
-     * hosp: 疾病住院日額（只看 1~30 天內一般病房＋住院看護＋出院療養加總）
-     * misc: 住院醫療雜費上限
-     * surgOutMin / surgOutMax: 門診手術下限與上限
-     * surgInMin / surgInMax: 住院手術下限與上限
-     * accOut: 意外門診實支
-     * accHosp: 意外住院日額
-     * fracMin / fracMax: 意外骨折下限與上限
-     * ciMin / ciMax: 重大傷病/重大疾病下限與上限
-     * cInitMin / cInitMax: 癌症初次罹患下限與上限
-     * cHosp: 癌症住院日額（含出院療養）
-     * cSurgMin / cSurgMax: 癌症手術下限與上限
-     * cChemo: 癌症化放療日額
-     * death: 一般身故／意外身故保險金
-     * disMin / disMax: 失能保險金下限與上限（1~11級）
-     * burnMin / burnMax: 重大燒燙傷下限與上限
+      let totalMatched = 0;
+      let totalUnlisted = 0;
+      const reviewWarnings = [];
+
+      // Clear previous selection only if in Replace mode
+      if (!uploadAppendMode) {
+        Object.keys(state.riders).forEach(k => { state.riders[k].enabled = false; });
+        sessionAiProducts = [];
+      }
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const progressTag = files.length > 1 ? `（第 ${i + 1}/${files.length} 份）` : "";
+        statusText.textContent = `正在讀取「${file.name}」${progressTag}並上網比對各家現售／停售條款，請稍候...`;
+
+        try {
+          const { mimeType, data: base64Data } = await fileToPayload(file);
+          const prompt = `你是台灣全險種保單健診與條款分析專家（精通富邦、國泰、南山、新光、台灣人壽、凱基/中壽、全球、遠雄、三商美邦、宏泰、元大、安聯等各家現售與早期停售老保單）。
+請仔細閱讀這份上傳的保單／建議書圖片或 PDF：
+1. 萃取出「客戶姓名 (clientName)」與「保險年齡 (clientAge，若找不到請填 null)」，並留意圖中是否有「投保日期／生效年度」以鎖定早期舊保單的正確歷史條款版本。
+2. 萃取出所有商品的保險公司、商品名稱、代號與保額：
+   - 若該商品為富邦人壽且已存在於以下「已建檔商品清單」中，放進 matchedProducts（code 必須完全相符，amount 為純數字；若是 HSV1/HSV2/HSV3 請填 1/2/3）。
+   - 若該商品為「其他保險公司」或「不在已建檔清單中的現售／停售舊保單」，請務必使用 Google 搜尋查詢該保險公司＋商品名稱（含投保年度版本）在保發中心、Finfo、My83 或官網的歷史條款給付內容，換算成「每 1 單位（或 1 元 / 1 萬元）保額」對應的新台幣元數，放進 unlistedProducts：
+     * 非富邦商品請在 name 前加上公司簡稱（例：[國泰] 真安心住院醫療、[南山] 護您久久）。
+     * 若該老保單在網路上查無完整條款、或有跨年度改版不確定性，請將 needsReview 設為 true 並在 reviewReason 簡述需人工確認處。
+     * rules 欄位定義（新台幣元數，無則填 0）：
+       - hosp: 疾病住院日額（1~30天內一般病房＋看護＋出院療養加總）
+       - misc: 住院醫療雜費上限
+       - surgOutMin / surgOutMax: 門診手術下限與上限
+       - surgInMin / surgInMax: 住院手術下限與上限
+       - accOut: 意外門診實支
+       - accHosp: 意外住院日額
+       - fracMin / fracMax: 意外骨折下限與上限
+       - ciMin / ciMax: 重大傷病/重大疾病下限與上限
+       - cInitMin / cInitMax: 癌症初次罹患下限與上限
+       - cHosp: 癌症住院日額（含出院療養）
+       - cSurgMin / cSurgMax: 癌症手術下限與上限
+       - cChemo: 癌症化放療日額
+       - death: 一般身故／意外身故保險金
+       - disMin / disMax: 失能保險金下限與上限（1~11級）
+       - burnMin / burnMax: 重大燒燙傷下限與上限
 
 已建檔商品清單：
 ${JSON.stringify(knownList)}
@@ -3495,15 +3524,17 @@ ${JSON.stringify(knownList)}
   ],
   "unlistedProducts": [
     {
-      "code": "HSY1",
-      "name": "全鑫一年期住院醫療",
+      "code": "CV1",
+      "name": "[國泰] 真安心住院醫療終身",
       "category": "醫療",
-      "unit": "單位",
-      "amount": 1,
-      "min": 1,
-      "max": 3,
-      "step": 1,
-      "hint": "AI 搜尋試算（請核對條款）",
+      "unit": "元",
+      "amount": 1000,
+      "min": 500,
+      "max": 3000,
+      "step": 500,
+      "hint": "住院+出院療養等（AI查條款試算）",
+      "needsReview": false,
+      "reviewReason": "",
       "rules": {
         "hosp": 0, "misc": 0, "surgOutMin": 0, "surgOutMax": 0, "surgInMin": 0, "surgInMax": 0,
         "accOut": 0, "accHosp": 0, "fracMin": 0, "fracMax": 0,
@@ -3514,78 +3545,107 @@ ${JSON.stringify(knownList)}
   ]
 }`;
 
-        const resp = await fetch(proxyUrl, {
-          method: "POST",
-          mode: "cors",
-          redirect: "follow",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ mimeType, data: base64Data, prompt })
-        });
+          const resp = await fetch(proxyUrl, {
+            method: "POST",
+            mode: "cors",
+            redirect: "follow",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ mimeType, data: base64Data, prompt })
+          });
 
-        if (!resp.ok) {
-          const err = await resp.json().catch(() => ({}));
-          throw new Error(err.error?.message || `API 錯誤 (${resp.status})`);
-        }
-
-        const data = await resp.json();
-        if (data.error) throw new Error(data.error.message || data.error);
-        const textOut = data.text || (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n");
-        const parsed = extractJsonFromText(textOut);
-
-        // Reset current enabled riders
-        Object.keys(state.riders).forEach(k => { state.riders[k].enabled = false; });
-        sessionAiProducts = [];
-
-        if (parsed.clientName) state.clientName = String(parsed.clientName).trim();
-        if (parsed.clientAge !== null && parsed.clientAge !== undefined && Number.isFinite(Number(parsed.clientAge))) {
-          state.clientAge = Math.max(0, Number(parsed.clientAge));
-        }
-
-        let matchedCnt = 0;
-        (parsed.matchedProducts || []).forEach(m => {
-          const code = String(m.code || "").toUpperCase();
-          if (state.riders[code]) {
-            state.riders[code].enabled = true;
-            state.riders[code].amount = Number(m.amount) || state.riders[code].amount;
-            matchedCnt++;
+          if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.error?.message || `API 錯誤 (${resp.status})`);
           }
-        });
 
-        let unlistedCnt = 0;
-        (parsed.unlistedProducts || []).forEach(u => {
-          const code = String(u.code || "").trim().toUpperCase();
-          if (!code) return;
-          const prod = {
-            code,
-            name: u.name || code,
-            category: u.category || "醫療",
-            type: "number",
-            unit: u.unit || "單位",
-            step: Number(u.step) || 1,
-            min: Number(u.min) || 0,
-            max: Number(u.max) || 99999,
-            defaultAmt: Number(u.amount) || 1,
-            hint: u.hint || "AI 搜尋試算（請核對條款）",
-            isCustom: true,
-            status: "approved",
-            rules: u.rules || {}
-          };
-          sessionAiProducts.push(prod);
-          state.riders[code] = { enabled: true, amount: Number(u.amount) || 1 };
-          unlistedCnt++;
-        });
+          const data = await resp.json();
+          if (data.error) throw new Error(data.error.message || data.error);
+          const textOut = data.text || (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n");
+          const parsed = extractJsonFromText(textOut);
 
-        syncStaticInputs();
-        buildRiderControls();
-        renderAll();
+          if (parsed.clientName && (!uploadAppendMode || !state.clientName)) {
+            state.clientName = String(parsed.clientName).trim();
+          }
+          if (parsed.clientAge !== null && parsed.clientAge !== undefined && Number.isFinite(Number(parsed.clientAge))) {
+            if (!uploadAppendMode || i === 0) state.clientAge = Math.max(0, Number(parsed.clientAge));
+          }
 
-        statusText.textContent = `辨識完成！已帶入 ${matchedCnt} 項建檔商品` + (unlistedCnt > 0 ? ` ＋ ${unlistedCnt} 項 AI 搜尋試算新商品` : "");
-        if (unlistedCnt > 0) clearAiBtn.classList.remove("hidden");
-        showToast("已依據上傳建議書生成雙十字保障圖！");
-      } catch (err) {
-        statusText.textContent = "辨識失敗：" + (err.message || err);
-        showToast("辨識失敗：" + (err.message || err), true);
+          (parsed.matchedProducts || []).forEach(m => {
+            const code = String(m.code || "").toUpperCase();
+            if (state.riders[code]) {
+              const addAmt = Number(m.amount) || state.riders[code].amount;
+              if (state.riders[code].enabled && code !== "HSV") {
+                state.riders[code].amount = (Number(state.riders[code].amount) || 0) + addAmt;
+              } else {
+                state.riders[code].enabled = true;
+                state.riders[code].amount = addAmt;
+              }
+              totalMatched++;
+            }
+          });
+
+          (parsed.unlistedProducts || []).forEach(u => {
+            let code = String(u.code || "").trim().toUpperCase();
+            if (!code) code = "EXT" + (sessionAiProducts.length + 1);
+            // If same code already exists from another insurer/file, avoid overwriting
+            const dup = sessionAiProducts.find(p => p.code === code);
+            if (dup && dup.name !== (u.name || code)) {
+              let idx = 2;
+              while (sessionAiProducts.some(p => p.code === `${code}-${idx}`)) idx++;
+              code = `${code}-${idx}`;
+            }
+
+            const needsRev = !!u.needsReview;
+            const hintText = needsRev
+              ? `⚠️ 需核對：${u.reviewReason || "舊保單條款版本請人工確認"}`
+              : (u.hint || "AI 上網查條款試算");
+            if (needsRev) reviewWarnings.push(`${u.name || code}（${u.reviewReason || "請核對條款"}）`);
+
+            const existingSame = sessionAiProducts.find(p => p.code === code);
+            if (existingSame) {
+              state.riders[code] = {
+                enabled: true,
+                amount: (Number(state.riders[code]?.amount) || 0) + (Number(u.amount) || 1)
+              };
+            } else {
+              const prod = {
+                code,
+                name: u.name || code,
+                category: ["醫療", "防癌", "重傷", "意外", "主約壽險"].includes(u.category) ? u.category : "醫療",
+                type: "number",
+                unit: ["元", "萬元", "單位"].includes(u.unit) ? u.unit : "單位",
+                step: Number(u.step) || 1,
+                min: Number(u.min) || 0,
+                max: Number(u.max) || 99999,
+                defaultAmt: Number(u.amount) || 1,
+                hint: hintText,
+                isCustom: true,
+                status: "approved",
+                rules: u.rules || {}
+              };
+              sessionAiProducts.push(prod);
+              state.riders[code] = { enabled: true, amount: Number(u.amount) || 1 };
+            }
+            totalUnlisted++;
+          });
+        } catch (err) {
+          statusText.textContent = `辨識「${file.name}」失敗：${err.message || err}`;
+          showToast(`辨識「${file.name}」失敗：${err.message || err}`, true);
+        }
       }
+
+      syncStaticInputs();
+      buildRiderControls();
+      renderAll();
+
+      let summaryMsg = `辨識完成（共 ${files.length} 份）！帶入 ${totalMatched} 項建檔商品` +
+        (totalUnlisted > 0 ? ` ＋ ${totalUnlisted} 項上網查條款商品` : "");
+      if (reviewWarnings.length > 0) {
+        summaryMsg += `｜⚠️ ${reviewWarnings.length} 項舊保單建議核對：${reviewWarnings.join("、")}`;
+      }
+      statusText.textContent = summaryMsg;
+      if (sessionAiProducts.length > 0) clearAiBtn.classList.remove("hidden");
+      showToast(uploadAppendMode ? "已累加合併至目前雙十字保障圖！" : "已依據上傳保單生成雙十字保障圖！");
     }
 
     document.getElementById("btnSaveAiProxy").addEventListener("click", () => {
@@ -3598,9 +3658,31 @@ ${JSON.stringify(knownList)}
       syncProductsToGitHub("set aiProxyUrl");
     });
 
+    function syncUploadModeUI() {
+      const bRep = document.getElementById("btnUploadModeReplace");
+      const bApp = document.getElementById("btnUploadModeAppend");
+      if (!bRep || !bApp) return;
+      if (uploadAppendMode) {
+        bApp.className = "px-2.5 py-0.5 rounded-md bg-sky-600 text-white shadow-xs transition";
+        bRep.className = "px-2.5 py-0.5 rounded-md text-stone-600 hover:text-stone-900 transition";
+      } else {
+        bRep.className = "px-2.5 py-0.5 rounded-md bg-white text-stone-900 shadow-xs transition";
+        bApp.className = "px-2.5 py-0.5 rounded-md text-stone-600 hover:text-stone-900 transition";
+      }
+    }
+    document.getElementById("btnUploadModeReplace").addEventListener("click", () => {
+      uploadAppendMode = false;
+      syncUploadModeUI();
+    });
+    document.getElementById("btnUploadModeAppend").addEventListener("click", () => {
+      uploadAppendMode = true;
+      syncUploadModeUI();
+      showToast("已切換為「累加合併」，可連續上傳同一客戶的多家保單");
+    });
+
     const inputFileEl = document.getElementById("inputProposalFile");
     inputFileEl.addEventListener("change", e => {
-      if (e.target.files && e.target.files[0]) handleProposalUpload(e.target.files[0]);
+      if (e.target.files && e.target.files.length > 0) handleProposalFiles(e.target.files);
       e.target.value = "";
     });
     const dropZone = document.getElementById("dropZoneProposal");
@@ -3609,7 +3691,7 @@ ${JSON.stringify(knownList)}
     dropZone.addEventListener("drop", e => {
       e.preventDefault();
       dropZone.classList.remove("border-sky-500", "bg-sky-50");
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleProposalUpload(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) handleProposalFiles(e.dataTransfer.files);
     });
     document.getElementById("btnClearSessionAi").addEventListener("click", () => {
       sessionAiProducts = [];
