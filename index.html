@@ -129,6 +129,14 @@
           <span id="uploadStatusText">正在辨識建議書內容...</span>
           <button id="btnClearSessionAi" type="button" class="hidden text-[11px] text-red-600 hover:underline shrink-0">清除暫存新商品</button>
         </div>
+
+        <div id="uploadedFilesBox" class="hidden rounded-xl border border-stone-200 bg-stone-50/80 p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="uploadedFilesTitle" class="font-bold text-stone-700">已上傳檔案（0）</span>
+            <button id="btnClearUploadedFiles" type="button" class="text-stone-400 hover:text-stone-700 underline">清除紀錄</button>
+          </div>
+          <div id="uploadedFilesList" class="space-y-1 max-h-32 overflow-y-auto"></div>
+        </div>
       </div>
 
       <!-- Client Info Card -->
@@ -852,6 +860,8 @@
     let sessionAiProducts = [];
     let adminShowAllProducts = false;
     let uploadAppendMode = false;
+    let listedProductCodes = new Set();
+    let uploadedFileHistory = [];
     let sessionAiRuleOverrides = {}; // { fieldKey: { value, reason } }
     let isAdmin = false;
     let editingCustomCode = null;
@@ -2417,6 +2427,37 @@
       }
     }
 
+    function renderUploadedFiles() {
+      const box = document.getElementById("uploadedFilesBox");
+      const title = document.getElementById("uploadedFilesTitle");
+      const list = document.getElementById("uploadedFilesList");
+      if (!box || !title || !list) return;
+      if (uploadedFileHistory.length === 0) {
+        box.classList.add("hidden");
+        list.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      title.textContent = `已上傳檔案（${uploadedFileHistory.length}）`;
+      list.innerHTML = "";
+      uploadedFileHistory.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 text-xs bg-white rounded-lg border border-stone-200/80 px-2.5 py-1.5";
+        const badgeCls = item.ok
+          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+          : (item.loading ? "bg-sky-50 text-sky-700 border border-sky-200" : "bg-red-50 text-red-700 border border-red-200");
+        const icon = item.name.toLowerCase().endsWith(".pdf") ? "📄" : "🖼️";
+        row.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="shrink-0">${icon}</span>
+            <span class="truncate font-medium text-stone-800" title="${item.name}">${idx + 1}. ${item.name}</span>
+          </div>
+          <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${badgeCls}">${item.badge}</span>
+        `;
+        list.appendChild(row);
+      });
+    }
+
     function buildRiderControls() {
       ensureRidersSynced();
       const container = document.getElementById("riderListContainer");
@@ -2429,9 +2470,13 @@
       }
 
       const allProds = getAllProducts();
+      // Sync any enabled product into listedProductCodes so it always displays
+      allProds.forEach(p => {
+        if (state.riders[p.code] && state.riders[p.code].enabled) listedProductCodes.add(p.code);
+      });
       const visibleProds = (isAdmin && adminShowAllProducts)
         ? allProds
-        : allProds.filter(p => state.riders[p.code] && state.riders[p.code].enabled);
+        : allProds.filter(p => listedProductCodes.has(p.code));
 
       if (visibleProds.length === 0) {
         container.innerHTML = `
@@ -2543,6 +2588,21 @@
           unitSpan.textContent = prod.unit;
           rightCtrl.appendChild(inp);
           rightCtrl.appendChild(unitSpan);
+        }
+
+        if (!(isAdmin && adminShowAllProducts)) {
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.title = "從清單移除此商品";
+          rmBtn.textContent = "×";
+          rmBtn.className = "ml-0.5 w-6 h-6 rounded-md text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center text-base font-bold transition";
+          rmBtn.addEventListener("click", () => {
+            state.riders[prod.code].enabled = false;
+            listedProductCodes.delete(prod.code);
+            buildRiderControls();
+            renderAll();
+          });
+          rightCtrl.appendChild(rmBtn);
         }
 
         top.appendChild(leftLabel);
@@ -3284,6 +3344,9 @@
 
     document.getElementById("btnPresetLuo").addEventListener("click", () => {
       state = buildDefaultEvansState();
+      listedProductCodes = new Set(Object.keys(state.riders).filter(k => state.riders[k].enabled));
+      uploadedFileHistory = [];
+      renderUploadedFiles();
       syncStaticInputs();
       buildRiderControls();
       buildOverrideInputs();
@@ -3327,6 +3390,12 @@
       state.clientAge = 30;
       Object.keys(state.riders).forEach(k => { state.riders[k].enabled = false; });
       state.overrides = {};
+      listedProductCodes.clear();
+      sessionAiProducts = [];
+      uploadedFileHistory = [];
+      renderUploadedFiles();
+      const sb = document.getElementById("uploadStatusBox");
+      if (sb) sb.classList.add("hidden");
       syncStaticInputs();
       buildRiderControls();
       buildOverrideInputs();
@@ -3540,14 +3609,20 @@
       // Clear previous selection only if in Replace mode
       if (!uploadAppendMode) {
         Object.keys(state.riders).forEach(k => { state.riders[k].enabled = false; });
+        listedProductCodes.clear();
         sessionAiProducts = [];
+        uploadedFileHistory = [];
       }
+      const batchStartIdx = uploadedFileHistory.length;
+      files.forEach(f => uploadedFileHistory.push({ name: f.name, ok: false, loading: true, badge: "辨識中..." }));
+      renderUploadedFiles();
 
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
         const progressTag = files.length > 1 ? `（第 ${i + 1}/${files.length} 份）` : "";
         statusText.textContent = `正在讀取「${file.name}」${progressTag}並上網比對各家現售／停售條款，請稍候...`;
 
+        let fileItemCount = 0;
         try {
           const { mimeType, data: base64Data } = await fileToPayload(file);
           const prompt = `你是台灣全險種保單健診與條款分析專家（精通富邦、國泰、南山、新光、台灣人壽、凱基/中壽、全球、遠雄、三商美邦、宏泰、元大、安聯等各家現售與早期停售老保單）。
@@ -3645,6 +3720,8 @@ ${JSON.stringify(knownList)}
                 state.riders[code].amount = addAmt;
               }
               totalMatched++;
+              fileItemCount++;
+              listedProductCodes.add(code);
             }
           });
 
@@ -3694,8 +3771,14 @@ ${JSON.stringify(knownList)}
               state.riders[code] = { enabled: true, amount: Number(u.amount) || 1 };
             }
             totalUnlisted++;
+            fileItemCount++;
+            listedProductCodes.add(code);
           });
+          uploadedFileHistory[batchStartIdx + i] = { name: file.name, ok: true, loading: false, badge: `已帶入 ${fileItemCount} 項` };
+          renderUploadedFiles();
         } catch (err) {
+          uploadedFileHistory[batchStartIdx + i] = { name: file.name, ok: false, loading: false, badge: "辨識失敗" };
+          renderUploadedFiles();
           statusText.textContent = `辨識「${file.name}」失敗：${err.message || err}`;
           showToast(`辨識「${file.name}」失敗：${err.message || err}`, true);
         }
@@ -3759,6 +3842,10 @@ ${JSON.stringify(knownList)}
       e.preventDefault();
       dropZone.classList.remove("border-sky-500", "bg-sky-50");
       if (e.dataTransfer.files && e.dataTransfer.files.length > 0) handleProposalFiles(e.dataTransfer.files);
+    });
+    document.getElementById("btnClearUploadedFiles").addEventListener("click", () => {
+      uploadedFileHistory = [];
+      renderUploadedFiles();
     });
     document.getElementById("btnClearSessionAi").addEventListener("click", () => {
       sessionAiProducts = [];
