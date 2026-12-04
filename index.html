@@ -655,7 +655,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
           <div>
             <label class="block text-xs font-semibold text-stone-600 mb-1">輸入單位</label>
             <select id="pmUnit" class="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm bg-white">
@@ -663,6 +663,11 @@
               <option value="元">元</option>
               <option value="萬元">萬元</option>
             </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">計算基準</label>
+            <input id="pmBaseAmount" type="number" value="1" min="1" step="any" title="下方理賠金額是對應每多少保額（例：日額商品填1000、單位商品填1）"
+              class="w-full rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-stone-600 mb-1">投保下限</label>
@@ -692,7 +697,7 @@
         </div>
 
         <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-xs text-amber-900">
-          提示：以下欄位皆填「<strong>每輸入 1（元／萬元／單位）</strong>所對應的<strong>新台幣元數</strong>」。例如單位選「元」且住院日額＋看護＋療養＝保額×2，就在「疾病住院」填 <strong>2</strong>；若單位選「萬元」且意外身故＝保額，就在「身故」填 <strong>10000</strong>。
+          提示：以下欄位皆填「<strong>每 1 個計算基準</strong>」所對應的<strong>新台幣元數</strong>。例如日額型商品（單位選「元」、計算基準填 <strong>1000</strong>），住院 1000＋出院 500 就直接填 <strong>1500</strong>；單位型商品（計算基準填 <strong>1</strong>）就直接填每 1 單位的理賠元數。
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1100,8 +1105,12 @@
       const tmr  = getAmt("TMR");
 
       const activeCustom = [...teamConfig.customProducts, ...sessionAiProducts]
-        .map(cp => ({ cp, amt: getAmt(cp.code) }))
-        .filter(x => x.amt > 0);
+        .map(cp => {
+          const rawAmt = getAmt(cp.code);
+          const base = Number(cp.baseAmount) > 0 ? Number(cp.baseAmount) : 1;
+          return { cp, rawAmt, amt: rawAmt / base };
+        })
+        .filter(x => x.rawAmt > 0);
 
       const breakdown = [];
       const res = {};
@@ -1780,6 +1789,7 @@
       document.getElementById("pmName").value = existing ? existing.name : "";
       document.getElementById("pmCategory").value = existing ? existing.category : "醫療";
       document.getElementById("pmUnit").value = existing ? existing.unit : "單位";
+      document.getElementById("pmBaseAmount").value = existing && existing.baseAmount ? existing.baseAmount : 1;
       document.getElementById("pmMin").value = existing && existing.min !== undefined ? existing.min : 1;
       document.getElementById("pmMax").value = existing && existing.max !== undefined ? existing.max : 100;
       document.getElementById("pmStep").value = existing && existing.step !== undefined ? existing.step : 1;
@@ -1815,6 +1825,7 @@
       });
 
       const unit = document.getElementById("pmUnit").value;
+      const pBase = Math.max(1, Number(document.getElementById("pmBaseAmount").value) || 1);
       const pMin = Math.max(0, Number(document.getElementById("pmMin").value) || 0);
       const pMax = Math.max(pMin || 1, Number(document.getElementById("pmMax").value) || 99999);
       const pStep = Math.max(1, Number(document.getElementById("pmStep").value) || (unit === "元" ? 100 : unit === "萬元" ? 10 : 1));
@@ -1824,6 +1835,7 @@
         category: document.getElementById("pmCategory").value,
         type: "number",
         unit,
+        baseAmount: pBase,
         step: pStep,
         min: pMin,
         max: pMax,
@@ -2306,9 +2318,13 @@
 請使用 Google 搜尋查詢商品代號或名稱為「${q}」的保險商品官方給付項目與投保規則，並換算成雙十字保障圖所需的規則格式。
 
 規則定義：
-- 「unit」只能是 "元"、"萬元" 或 "單位"。
-- 「min」、「max」、「step」依投保規則填入最低保額、最高保額與增減級距；「defaultAmt」填常見投保保額（介於 min 與 max 之間）。
-- 「rules」內的所有數值，皆代表「每輸入 1 單位（或 1 元 / 1 萬元）保額」所對應的新台幣「元數」，沒有該項給付請填 0：
+- 「unit」只能是 "元"、"萬元" 或 "單位"（日額型填 "元"、保額型填 "萬元"、計畫／單位型填 "單位"）。
+- 「baseAmount」為該商品的計算基準（極重要！）：
+  * 日額型（unit="元"）請填 baseAmount = 1000（代表下方 rules 皆以「保額 1,000 元日額」為基準的實際理賠元數，例如住院 1000+出院 500 直接填 1500）。
+  * 保額型（unit="萬元"）請填 baseAmount = 100 或 10（代表下方 rules 皆以該萬元保額為基準的實際理賠元數）。
+  * 單位／計畫型（unit="單位"）請填 baseAmount = 1（代表下方 rules 皆以「每 1 單位」為基準的實際理賠元數）。
+- 「min」、「max」、「step」依投保規則填入最低保額、最高保額與增減級距；「defaultAmt」填常見投保保額。
+- 「rules」內的所有數值，皆代表「每 baseAmount（如每 1,000 元日額、每 100 萬元保額、或每 1 單位）」所對應的新台幣「元數」，無此給付請填 0：
   - hosp: 疾病住院日額（只看 1~30 天內一般病房＋住院看護＋出院療養加總）
   - misc: 住院醫療雜費上限
   - surgOutMin / surgOutMax: 門診手術下限與上限
@@ -2332,6 +2348,7 @@
   "name": "商品完整名稱",
   "category": "醫療 或 防癌 或 重傷 或 意外 或 主約壽險",
   "unit": "萬元",
+  "baseAmount": 100,
   "min": 10,
   "max": 200,
   "step": 10,
@@ -2363,16 +2380,19 @@
 
         const code = String(parsed.code).trim().toUpperCase();
         const existingIdx = sessionAiProducts.findIndex(p => p.code === code);
+        const defAmt = Number(parsed.defaultAmt) || Number(parsed.min) || 1;
+        const norm = normalizeAiProductScale(parsed, defAmt);
         const prod = {
           code,
           name: parsed.name || code,
           category: ["醫療", "防癌", "重傷", "意外", "主約壽險"].includes(parsed.category) ? parsed.category : "醫療",
           type: "number",
-          unit: ["元", "萬元", "單位"].includes(parsed.unit) ? parsed.unit : "單位",
+          unit: norm.unit,
+          baseAmount: norm.baseAmount,
           step: Number(parsed.step) || 1,
           min: Number(parsed.min) || 0,
           max: Number(parsed.max) || 99999,
-          defaultAmt: Number(parsed.defaultAmt) || Number(parsed.min) || 1,
+          defaultAmt: defAmt,
           hint: parsed.hint || "AI 搜尋試算（請核對條款）",
           isCustom: true,
           status: "approved",
@@ -2646,6 +2666,7 @@
       document.getElementById("pmName").value = existing ? existing.name : "";
       document.getElementById("pmCategory").value = existing ? existing.category : "醫療";
       document.getElementById("pmUnit").value = existing ? existing.unit : "單位";
+      document.getElementById("pmBaseAmount").value = existing && existing.baseAmount ? existing.baseAmount : 1;
       document.getElementById("pmMin").value = existing && existing.min !== undefined ? existing.min : 1;
       document.getElementById("pmMax").value = existing && existing.max !== undefined ? existing.max : 100;
       document.getElementById("pmStep").value = existing && existing.step !== undefined ? existing.step : 1;
@@ -2681,6 +2702,7 @@
       });
 
       const unit = document.getElementById("pmUnit").value;
+      const pBase = Math.max(1, Number(document.getElementById("pmBaseAmount").value) || 1);
       const pMin = Math.max(0, Number(document.getElementById("pmMin").value) || 0);
       const pMax = Math.max(pMin || 1, Number(document.getElementById("pmMax").value) || 99999);
       const pStep = Math.max(1, Number(document.getElementById("pmStep").value) || (unit === "元" ? 100 : unit === "萬元" ? 10 : 1));
@@ -2690,6 +2712,7 @@
         category: document.getElementById("pmCategory").value,
         type: "number",
         unit,
+        baseAmount: pBase,
         step: pStep,
         min: pMin,
         max: pMax,
@@ -3453,6 +3476,36 @@
       });
     }
 
+    function normalizeAiProductScale(u, amount) {
+      const unit = ["元", "萬元", "單位"].includes(u.unit) ? u.unit : "單位";
+      let base = Number(u.baseAmount) > 0 ? Number(u.baseAmount) : 0;
+      const rules = u.rules || {};
+
+      // Smart sanity check: if baseAmount wasn't provided or was set to 1 while rules are clearly full payouts
+      if (!base || base === 1) {
+        if (unit === "元" && amount >= 100) {
+          // If hosp/accHosp/cHosp >= 100 or any surgery/misc >= 1000, rules were written for the full base amount (typically 1000 or amount)
+          if ((rules.hosp || 0) >= 100 || (rules.accHosp || 0) >= 100 || (rules.cHosp || 0) >= 100 ||
+              (rules.surgOutMax || 0) >= 500 || (rules.surgInMax || 0) >= 1000 || (rules.misc || 0) >= 5000) {
+            base = amount;
+          } else {
+            base = 1;
+          }
+        } else if (unit === "萬元" && amount >= 5) {
+          // If death/ciMax/disMax is > 50,000 per 1萬 (impossible unless written for full amount)
+          if ((rules.death || 0) > 50000 || (rules.ciMax || 0) > 50000 || (rules.disMax || 0) > 50000 ||
+              (rules.cInitMax || 0) > 50000 || (rules.fracMax || 0) > 50000 || (rules.accOut || 0) > 50000) {
+            base = amount;
+          } else {
+            base = 1;
+          }
+        } else {
+          base = 1;
+        }
+      }
+      return { unit, baseAmount: base };
+    }
+
     function extractJsonFromText(txt) {
       const m = txt.match(/```json\s*([\s\S]*?)```/i) || txt.match(/(\{[\s\S]*\})/);
       if (!m) throw new Error("AI 回傳格式無法解析為 JSON");
@@ -3502,7 +3555,7 @@
 1. 萃取出「客戶姓名 (clientName)」與「保險年齡 (clientAge，若找不到請填 null)」，並留意圖中是否有「投保日期／生效年度」以鎖定早期舊保單的正確歷史條款版本。
 2. 萃取出所有商品的保險公司、商品名稱、代號與保額：
    - 若該商品為富邦人壽且已存在於以下「已建檔商品清單」中，放進 matchedProducts（code 必須完全相符，amount 為純數字；若是 HSV1/HSV2/HSV3 請填 1/2/3）。
-   - 若該商品為「其他保險公司」或「不在已建檔清單中的現售／停售舊保單」，請務必使用 Google 搜尋查詢該保險公司＋商品名稱（含投保年度版本）在保發中心、Finfo、My83 或官網的歷史條款給付內容，換算成「每 1 單位（或 1 元 / 1 萬元）保額」對應的新台幣元數，放進 unlistedProducts：
+   - 若該商品為「其他保險公司」或「不在已建檔清單中的現售／停售舊保單」，請務必使用 Google 搜尋查詢該保險公司＋商品名稱（含投保年度版本）在保發中心、Finfo、My83 或官網的歷史條款給付內容，並設定「baseAmount（計算基準）」直接填入該基準對應的實際理賠新台幣元數（極重要：請把 baseAmount 設為客戶投保的 amount，例如日額 1000 元就填 baseAmount: 1000、rules 填保額 1000 元對應的實際理賠元數；保額 100 萬就填 baseAmount: 100、rules 填保額 100 萬對應的實際理賠元數；單位 2 單位就填 baseAmount: 2 或 1，rules 對應填寫），放進 unlistedProducts：
      * 非富邦商品請在 name 前加上公司簡稱（例：[國泰] 真安心住院醫療、[南山] 護您久久）。
      * 若該老保單在網路上查無完整條款、或有跨年度改版不確定性，請將 needsReview 設為 true 並在 reviewReason 簡述需人工確認處。
      * rules 欄位定義（新台幣元數，無則填 0）：
@@ -3538,6 +3591,7 @@ ${JSON.stringify(knownList)}
       "name": "[國泰] 真安心住院醫療終身",
       "category": "醫療",
       "unit": "元",
+      "baseAmount": 1000,
       "amount": 1000,
       "min": 500,
       "max": 3000,
@@ -3618,16 +3672,19 @@ ${JSON.stringify(knownList)}
                 amount: (Number(state.riders[code]?.amount) || 0) + (Number(u.amount) || 1)
               };
             } else {
+              const uAmt = Number(u.amount) || 1;
+              const norm = normalizeAiProductScale(u, uAmt);
               const prod = {
                 code,
                 name: u.name || code,
                 category: ["醫療", "防癌", "重傷", "意外", "主約壽險"].includes(u.category) ? u.category : "醫療",
                 type: "number",
-                unit: ["元", "萬元", "單位"].includes(u.unit) ? u.unit : "單位",
+                unit: norm.unit,
+                baseAmount: norm.baseAmount,
                 step: Number(u.step) || 1,
                 min: Number(u.min) || 0,
                 max: Number(u.max) || 99999,
-                defaultAmt: Number(u.amount) || 1,
+                defaultAmt: uAmt,
                 hint: hintText,
                 isCustom: true,
                 status: "approved",
