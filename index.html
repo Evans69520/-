@@ -454,7 +454,13 @@
     <section class="lg:col-span-7 lg:sticky lg:top-20 space-y-4">
       <!-- Action Bar -->
       <div class="bg-white rounded-2xl border border-stone-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div class="text-sm font-bold text-stone-800">即時雙十字預覽（4:3 投影片比例）</div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div class="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-1 text-xs font-bold">
+            <button id="btnViewCross" type="button" class="px-3 py-1.5 rounded-lg bg-white text-indigo-900 shadow-xs transition">雙十字圖</button>
+            <button id="btnViewMedical" type="button" class="px-3 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition">醫療前中後</button>
+          </div>
+          <span class="text-xs text-stone-400 hidden sm:inline">4:3 投影片比例</span>
+        </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="btnExportPptx" type="button"
             class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-700 text-white hover:bg-indigo-800 shadow-sm transition flex items-center gap-1.5">
@@ -580,6 +586,70 @@
 
             <text x="688" y="534" text-anchor="end" fill="#2B1699" font-size="27" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">重大燒燙</text>
             <text id="svg_burn" x="706" y="534" fill="#52483E" font-size="27" font-weight="500" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">20~92.5萬</text>
+          </svg>
+          <!-- View 2: 醫療前中後 (4:3 Editorial Card Design) -->
+          <svg id="medicalStagesSvg" viewBox="0 0 1000 750" xmlns="http://www.w3.org/2000/svg"
+            class="hidden w-full h-auto block select-none">
+            <!-- Soft Warm Ivory Canvas -->
+            <rect x="0" y="0" width="1000" height="750" fill="#FAF8F3" />
+            <rect x="20" y="20" width="960" height="710" rx="18" fill="none" stroke="#E6E0D3" stroke-width="2" />
+
+            <!-- Header Title & Client Badge -->
+            <text x="54" y="84" fill="#1E293B" font-size="38" font-weight="800"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">醫療前・中・後</text>
+            <text x="336" y="83" fill="#D97706" font-size="22" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">全方位保障配置</text>
+
+            <rect x="756" y="46" width="196" height="46" rx="23" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.5" />
+            <text id="ms_clientBadge" x="854" y="76" text-anchor="middle" fill="#312E81" font-size="20" font-weight="700"
+              font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">客戶姓名｜30歲</text>
+
+            <line x1="50" y1="108" x2="950" y2="108" stroke="#E7E2D7" stroke-width="1.5" />
+
+            <!-- Flow Chevrons between cards -->
+            <text x="255" y="198" text-anchor="middle" fill="#CBD5E1" font-size="28" font-weight="700">›</text>
+            <text x="565" y="198" text-anchor="middle" fill="#CBD5E1" font-size="28" font-weight="700">›</text>
+            <text x="765" y="198" text-anchor="middle" fill="#CBD5E1" font-size="28" font-weight="700">›</text>
+
+            <!-- CARD 1: 醫療前 (x=42, w=202) -->
+            <rect x="42" y="128" width="202" height="574" rx="16" fill="#FFFFFF" stroke="#F3D4D6" stroke-width="1.5" />
+            <rect x="42" y="128" width="202" height="122" rx="16" fill="#FEF2F2" />
+            <rect x="42" y="230" width="202" height="20" fill="#FEF2F2" />
+            <rect x="83" y="146" width="120" height="36" rx="18" fill="#E15B64" />
+            <text x="143" y="171" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">醫療前</text>
+            <text x="143" y="208" text-anchor="middle" fill="#9F1239" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">緊急預備金</text>
+            <text x="143" y="232" text-anchor="middle" fill="#9F1239" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">先領一大筆錢</text>
+            <g id="ms_col1_items"></g>
+
+            <!-- CARD 2: 醫療中 (x=268, w=284) -->
+            <rect x="268" y="128" width="284" height="574" rx="16" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" />
+            <rect x="268" y="128" width="284" height="122" rx="16" fill="#F5F3FF" />
+            <rect x="268" y="230" width="284" height="20" fill="#F5F3FF" />
+            <rect x="350" y="146" width="120" height="36" rx="18" fill="#7C3AED" />
+            <text x="410" y="171" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">醫療中</text>
+            <text x="410" y="208" text-anchor="middle" fill="#5B21B6" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">治療花費・薪資損失</text>
+            <text x="410" y="232" text-anchor="middle" fill="#5B21B6" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">升等病房品質</text>
+            <g id="ms_col2_items"></g>
+
+            <!-- CARD 3: 醫療後 (x=576, w=178) -->
+            <rect x="576" y="128" width="178" height="574" rx="16" fill="#FFFFFF" stroke="#BBF7D0" stroke-width="1.5" />
+            <rect x="576" y="128" width="178" height="122" rx="16" fill="#ECFDF5" />
+            <rect x="576" y="230" width="178" height="20" fill="#ECFDF5" />
+            <rect x="605" y="146" width="120" height="36" rx="18" fill="#16A34A" />
+            <text x="665" y="171" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">醫療後</text>
+            <text x="665" y="208" text-anchor="middle" fill="#166534" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">失去工作能力</text>
+            <text x="665" y="232" text-anchor="middle" fill="#166534" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">看護照顧與豁免</text>
+            <g id="ms_col3_items"></g>
+
+            <!-- CARD 4: 小天使 (x=778, w=180) -->
+            <rect x="778" y="128" width="180" height="574" rx="16" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.5" />
+            <rect x="778" y="128" width="180" height="122" rx="16" fill="#FFFBEB" />
+            <rect x="778" y="230" width="180" height="20" fill="#FFFBEB" />
+            <rect x="808" y="146" width="120" height="36" rx="18" fill="#D97706" />
+            <text x="868" y="171" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="700" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">小天使</text>
+            <text x="868" y="208" text-anchor="middle" fill="#92400E" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">身故後留給</text>
+            <text x="868" y="232" text-anchor="middle" fill="#92400E" font-size="15" font-weight="600" font-family="Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif">家人的一筆錢</text>
+            <g id="ms_col4_items"></g>
           </svg>
         </div>
       </div>
@@ -862,6 +932,7 @@
     let uploadAppendMode = false;
     let listedProductCodes = new Set();
     let uploadedFileHistory = [];
+    let activeViewMode = "cross";
     let sessionAiRuleOverrides = {}; // { fieldKey: { value, reason } }
     let isAdmin = false;
     let editingCustomCode = null;
@@ -2692,6 +2763,7 @@
         wEl.textContent = wTxt;
         wEl.setAttribute("font-size", wTxt.length > 22 ? "19" : wTxt.length > 14 ? "23" : "29");
       }
+      renderMedicalStagesSvg(values);
 
       const tbody = document.getElementById("breakdownBody");
       tbody.innerHTML = "";
@@ -2904,7 +2976,197 @@
       }, 3000);
     }
 
+    function buildMedicalStagesData(values) {
+      const col1 = [];
+      if (values.ci) col1.push({ label: "重大傷病", val: values.ci });
+      if (values.cancerInit) col1.push({ label: "癌症一次金", val: values.cancerInit });
+      if (values.burn) col1.push({ label: "重大燒燙傷", val: values.burn });
+
+      const col2Groups = [];
+      const medItems = [];
+      if (values.hosp) medItems.push({ label: "住院日額", val: `${values.hosp}/日` });
+      if (values.surgOut) medItems.push({ label: "門診手術", val: values.surgOut });
+      if (values.surgIn) medItems.push({ label: "住院手術", val: values.surgIn });
+      if (values.misc) medItems.push({ label: "住院雜費", val: values.misc });
+      if (medItems.length) col2Groups.push({ title: "醫療（疾病）", color: "#5B21B6", items: medItems });
+
+      const accItems = [];
+      if (values.accOut) accItems.push({ label: "意外門診", val: values.accOut });
+      if (values.fracture) accItems.push({ label: "意外骨折", val: values.fracture });
+      if (values.accHosp) accItems.push({ label: "意外住院", val: `${values.accHosp}/日` });
+      if (accItems.length) col2Groups.push({ title: "意外傷害", color: "#B45309", items: accItems });
+
+      const canItems = [];
+      if (values.cancerHosp) canItems.push({ label: "癌症住院", val: `${values.cancerHosp}/日` });
+      if (values.cancerSurg) canItems.push({ label: "癌症手術", val: values.cancerSurg });
+      if (values.cancerChemo) canItems.push({ label: "化療放療", val: values.cancerChemo });
+      if (values.cancerNew) canItems.push({ label: "新式療法", val: values.cancerNew });
+      if (canItems.length) col2Groups.push({ title: "癌症治療", color: "#BE123C", items: canItems });
+
+      const col3 = [];
+      if (values.disability) col3.push({ label: "失能一次金", val: values.disability });
+      col3.push({ label: "豁免保費", val: (values.waiverText || "豁免：無").replace(/^豁免：/, "") });
+
+      const col4 = [];
+      if (values.lifeAmt) col4.push({ label: "一般壽險", val: values.lifeAmt });
+      if (values.death) col4.push({ label: "意外身故", val: values.death });
+
+      return { col1, col2Groups, col3, col4 };
+    }
+
+    function svgEl(tag, attrs, text) {
+      const ns = "http://www.w3.org/2000/svg";
+      const el = document.createElementNS(ns, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    function renderMedicalStagesSvg(values) {
+      const badge = document.getElementById("ms_clientBadge");
+      const name = (state.clientName || "客戶姓名").trim();
+      if (badge) badge.textContent = `${name}｜${state.clientAge}歲`;
+
+      const { col1, col2Groups, col3, col4 } = buildMedicalStagesData(values);
+      const fontFam = "Noto Sans TC, PingFang TC, Microsoft JhengHei, sans-serif";
+
+      function fillSimpleCol(groupId, x, w, items, accentColor, emptyText) {
+        const g = document.getElementById(groupId);
+        if (!g) return;
+        g.innerHTML = "";
+        if (!items.length) {
+          g.appendChild(svgEl("text", { x: x + w / 2, y: 390, "text-anchor": "middle", fill: "#94A3B8", "font-size": 16, "font-family": fontFam }, emptyText));
+          return;
+        }
+        let y = 278;
+        items.forEach(item => {
+          const valStr = String(item.val || "");
+          const isLong = valStr.length > 9;
+          const boxH = isLong ? 86 : 74;
+          g.appendChild(svgEl("rect", { x: x + 14, y, width: w - 28, height: boxH, rx: 12, fill: "#F8FAFC", stroke: "#E2E8F0", "stroke-width": 1 }));
+          g.appendChild(svgEl("text", { x: x + w / 2, y: y + 26, "text-anchor": "middle", fill: "#475569", "font-size": 15, "font-weight": 700, "font-family": fontFam }, item.label));
+          if (isLong && valStr.includes("（")) {
+            const p1 = valStr.split("（")[0];
+            const p2 = "（" + valStr.split("（").slice(1).join("（");
+            g.appendChild(svgEl("text", { x: x + w / 2, y: y + 51, "text-anchor": "middle", fill: accentColor, "font-size": 18, "font-weight": 800, "font-family": fontFam }, p1));
+            g.appendChild(svgEl("text", { x: x + w / 2, y: y + 73, "text-anchor": "middle", fill: "#475569", "font-size": 12, "font-weight": 600, "font-family": fontFam }, p2.slice(0, 14) + (p2.length > 14 ? "…" : "")));
+          } else {
+            const fs = valStr.length > 10 ? 15 : valStr.length > 7 ? 18 : 22;
+            g.appendChild(svgEl("text", { x: x + w / 2, y: y + 56, "text-anchor": "middle", fill: accentColor, "font-size": fs, "font-weight": 800, "font-family": fontFam }, valStr));
+          }
+          y += boxH + 14;
+        });
+      }
+
+      fillSimpleCol("ms_col1_items", 42, 202, col1, "#BE123C", "尚未規劃一次金");
+      fillSimpleCol("ms_col3_items", 576, 178, col3, "#15803D", "尚未規劃失能／長照");
+      fillSimpleCol("ms_col4_items", 778, 180, col4, "#B45309", "尚未規劃身故保障");
+
+      // Column 2 (醫療中): compact structured sub-sections
+      const g2 = document.getElementById("ms_col2_items");
+      if (g2) {
+        g2.innerHTML = "";
+        if (!col2Groups.length) {
+          g2.appendChild(svgEl("text", { x: 410, y: 390, "text-anchor": "middle", fill: "#94A3B8", "font-size": 16, "font-family": fontFam }, "尚未規劃醫療／意外／癌症"));
+        } else {
+          let y = 270;
+          const totalRows = col2Groups.reduce((s, grp) => s + grp.items.length, 0);
+          const rowStep = totalRows > 8 ? 28 : 34;
+          const fontSizeVal = totalRows > 8 ? 15 : 16;
+          col2Groups.forEach(grp => {
+            g2.appendChild(svgEl("rect", { x: 284, y, width: 252, height: 24, rx: 6, fill: "#F1F5F9" }));
+            g2.appendChild(svgEl("text", { x: 294, y: y + 17, fill: grp.color, "font-size": 14, "font-weight": 800, "font-family": fontFam }, grp.title));
+            y += 30;
+            grp.items.forEach(it => {
+              g2.appendChild(svgEl("text", { x: 292, y: y + 14, fill: "#475569", "font-size": 14, "font-weight": 600, "font-family": fontFam }, it.label));
+              const vStr = String(it.val || "");
+              const vFs = vStr.length > 10 ? 13 : fontSizeVal;
+              g2.appendChild(svgEl("text", { x: 530, y: y + 14, "text-anchor": "end", fill: "#1E293B", "font-size": vFs, "font-weight": 700, "font-family": fontFam }, vStr));
+              g2.appendChild(svgEl("line", { x1: 288, y1: y + rowStep - 6, x2: 532, y2: y + rowStep - 6, stroke: "#F1F5F9", "stroke-width": 1 }));
+              y += rowStep;
+            });
+            y += 8;
+          });
+        }
+      }
+    }
+
+    function exportMedicalStagesPptx(forKeynote = false) {
+      if (typeof PptxGenJS === "undefined") { showToast("PPTX 匯出模組載入中，請稍候再試", true); return; }
+      try {
+        const { values, breakdown } = computeValues();
+        const { col1, col2Groups, col3, col4 } = buildMedicalStagesData(values);
+        const clientName = (state.clientName || "客戶").trim();
+        const fontFace = forKeynote ? "PingFang TC" : "Microsoft JhengHei";
+
+        const pptx = new PptxGenJS();
+        pptx.defineLayout({ name: "STD43", width: 10, height: 7.5 });
+        pptx.layout = "STD43";
+        pptx.title = `${clientName} 醫療前中後保障總覽`;
+
+        const slide = pptx.addSlide();
+        slide.background = { color: "FAF8F3" };
+
+        slide.addShape(pptx.ShapeType.roundRect, { x: 0.20, y: 0.20, w: 9.60, h: 7.10, fill: { type: "none" }, line: { color: "E6E0D3", width: 1.5 }, rectRadius: 0.15 });
+        slide.addText("醫療前・中・後", { x: 0.50, y: 0.40, w: 3.00, h: 0.55, fontFace, fontSize: 28, bold: true, color: "1E293B" });
+        slide.addText("全方位保障配置", { x: 3.35, y: 0.50, w: 2.20, h: 0.40, fontFace, fontSize: 16, bold: true, color: "D97706" });
+
+        slide.addShape(pptx.ShapeType.roundRect, { x: 7.56, y: 0.46, w: 1.96, h: 0.46, fill: { color: "EEF2FF" }, line: { color: "C7D2FE", width: 1 }, rectRadius: 0.23 });
+        slide.addText(`${clientName}｜${state.clientAge}歲`, { x: 7.56, y: 0.46, w: 1.96, h: 0.46, fontFace, fontSize: 14, bold: true, color: "312E81", align: "center", valign: "middle" });
+
+        const cols = [
+          { x: 0.42, w: 2.02, title: "醫療前", sub: "緊急預備金\n先領一大筆錢", pill: "E15B64", tint: "FEF2F2", border: "F3D4D6", subColor: "9F1239", valColor: "BE123C", items: col1 },
+          { x: 2.68, w: 2.84, title: "醫療中", sub: "治療花費・薪資損失\n升等病房品質", pill: "7C3AED", tint: "F5F3FF", border: "DDD6FE", subColor: "5B21B6", valColor: "1E293B", groups: col2Groups },
+          { x: 5.76, w: 1.78, title: "醫療後", sub: "失去工作能力\n看護照顧與豁免", pill: "16A34A", tint: "ECFDF5", border: "BBF7D0", subColor: "166534", valColor: "15803D", items: col3 },
+          { x: 7.78, w: 1.80, title: "小天使", sub: "身故後留給\n家人的一筆錢", pill: "D97706", tint: "FFFBEB", border: "FDE68A", subColor: "92400E", valColor: "B45309", items: col4 }
+        ];
+
+        cols.forEach(c => {
+          slide.addShape(pptx.ShapeType.roundRect, { x: c.x, y: 1.28, w: c.w, h: 5.74, fill: { color: "FFFFFF" }, line: { color: c.border, width: 1.2 }, rectRadius: 0.12 });
+          slide.addShape(pptx.ShapeType.roundRect, { x: c.x, y: 1.28, w: c.w, h: 1.22, fill: { color: c.tint }, line: { type: "none" }, rectRadius: 0.12 });
+          slide.addShape(pptx.ShapeType.roundRect, { x: c.x + (c.w - 1.20) / 2, y: 1.44, w: 1.20, h: 0.36, fill: { color: c.pill }, line: { type: "none" }, rectRadius: 0.18 });
+          slide.addText(c.title, { x: c.x, y: 1.44, w: c.w, h: 0.36, fontFace, fontSize: 15, bold: true, color: "FFFFFF", align: "center", valign: "middle" });
+          slide.addText(c.sub, { x: c.x + 0.08, y: 1.86, w: c.w - 0.16, h: 0.56, fontFace, fontSize: 11, bold: true, color: c.subColor, align: "center", valign: "middle" });
+
+          if (c.items) {
+            let y = 2.75;
+            c.items.forEach(it => {
+              slide.addShape(pptx.ShapeType.roundRect, { x: c.x + 0.14, y, w: c.w - 0.28, h: 0.78, fill: { color: "F8FAFC" }, line: { color: "E2E8F0", width: 0.75 }, rectRadius: 0.08 });
+              slide.addText(it.label, { x: c.x + 0.18, y: y + 0.08, w: c.w - 0.36, h: 0.24, fontFace, fontSize: 11, bold: true, color: "475569", align: "center" });
+              slide.addText(String(it.val || ""), { x: c.x + 0.18, y: y + 0.34, w: c.w - 0.36, h: 0.38, fontFace, fontSize: String(it.val).length > 9 ? 11 : 15, bold: true, color: c.valColor, align: "center", valign: "middle" });
+              y += 0.92;
+            });
+          } else if (c.groups) {
+            let y = 2.68;
+            const totalRows = c.groups.reduce((s, g) => s + g.items.length, 0);
+            const step = totalRows > 8 ? 0.28 : 0.34;
+            c.groups.forEach(g => {
+              slide.addShape(pptx.ShapeType.roundRect, { x: c.x + 0.16, y, w: c.w - 0.32, h: 0.24, fill: { color: "F1F5F9" }, line: { type: "none" }, rectRadius: 0.05 });
+              slide.addText(g.title, { x: c.x + 0.22, y, w: c.w - 0.44, h: 0.24, fontFace, fontSize: 10.5, bold: true, color: g.color.replace("#", ""), valign: "middle" });
+              y += 0.30;
+              g.items.forEach(it => {
+                slide.addText(it.label, { x: c.x + 0.22, y, w: 1.00, h: step, fontFace, fontSize: 10.5, bold: true, color: "475569", valign: "middle" });
+                slide.addText(String(it.val || ""), { x: c.x + 1.18, y, w: c.w - 1.40, h: step, fontFace, fontSize: String(it.val).length > 10 ? 10 : 11.5, bold: true, color: "1E293B", align: "right", valign: "middle" });
+                y += step;
+              });
+              y += 0.08;
+            });
+          }
+        });
+
+        const noteLines = breakdown.map(b => `${b.group}-${b.item}：${values[b.key]}（${b.formula}）`);
+        slide.addNotes(`${clientName}（${state.clientAge}歲）醫療前中後保障明細：\n` + noteLines.join("\n"));
+
+        const fname = forKeynote ? `${clientName}_醫療前中後_Keynote用.pptx` : `${clientName}_醫療前中後.pptx`;
+        pptx.writeFile({ fileName: fname });
+        showToast(forKeynote ? `已下載 Keynote 專用版「${fname}」` : `已下載「${fname}」`);
+      } catch (err) {
+        showToast("匯出 PPTX 失敗：" + (err.message || err), true);
+      }
+    }
+
     function exportPptx(forKeynote = false) {
+      if (activeViewMode === "medical") { exportMedicalStagesPptx(forKeynote); return; }
       if (typeof PptxGenJS === "undefined") {
         showToast("PPTX 匯出模組載入中，請稍候再試", true);
         return;
@@ -3011,7 +3273,7 @@
     }
 
     function exportPng() {
-      const svgEl = document.getElementById("doubleCrossSvg");
+      const svgEl = document.getElementById(activeViewMode === "medical" ? "medicalStagesSvg" : "doubleCrossSvg");
       const svgStr = new XMLSerializer().serializeToString(svgEl);
       const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -3024,7 +3286,7 @@
         URL.revokeObjectURL(url);
         const clientName = (state.clientName || "客戶").trim();
         const link = document.createElement("a");
-        link.download = `${clientName}_雙十字保障圖.png`;
+        link.download = activeViewMode === "medical" ? `${clientName}_醫療前中後.png` : `${clientName}_雙十字保障圖.png`;
         link.href = canvas.toDataURL("image/png");
         document.body.appendChild(link);
         link.click();
@@ -3492,6 +3754,25 @@
     });
 
     // Exports
+    function setActiveViewMode(mode) {
+      activeViewMode = mode;
+      const isMed = mode === "medical";
+      document.getElementById("doubleCrossSvg").classList.toggle("hidden", isMed);
+      document.getElementById("medicalStagesSvg").classList.toggle("hidden", !isMed);
+      const bC = document.getElementById("btnViewCross");
+      const bM = document.getElementById("btnViewMedical");
+      if (isMed) {
+        bM.className = "px-3 py-1.5 rounded-lg bg-white text-indigo-900 shadow-xs transition";
+        bC.className = "px-3 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition";
+      } else {
+        bC.className = "px-3 py-1.5 rounded-lg bg-white text-indigo-900 shadow-xs transition";
+        bM.className = "px-3 py-1.5 rounded-lg text-stone-600 hover:text-stone-900 transition";
+      }
+      renderAll();
+    }
+    document.getElementById("btnViewCross").addEventListener("click", () => setActiveViewMode("cross"));
+    document.getElementById("btnViewMedical").addEventListener("click", () => setActiveViewMode("medical"));
+
     document.getElementById("btnExportPptx").addEventListener("click", () => exportPptx(false));
     document.getElementById("btnExportKeynote").addEventListener("click", () => exportPptx(true));
     document.getElementById("btnExportPng").addEventListener("click", exportPng);
