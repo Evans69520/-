@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T02:27:03.236Z",
+  "updatedAt": "2026-12-05T02:03:15.483Z",
   "aiProxyUrl": "https://script.google.com/macros/s/AKfycbylrgVo5_rEI7Nu5GS6xSJW4IIbJxpPkQwx8isjviYgGoS-gtXe33p--smq1hVZrKMK/exec",
   "options": {
     "sumSurgery": true,
@@ -181,7 +181,7 @@
       "hint": "女性專屬終身防癌險，強化女性特定癌症給付最高1.5倍保額，並包含特定手術與特定傷病保障。",
       "aiNote": "以每1萬元保額計算：初次罹患癌症（重度）給付10,000元，女性特定重度癌症（乳癌、子宮頸癌、卵巢癌等）最高15,000元（1.5倍）；初期或輕度癌症依條款約給付10%（約1,000元）；特定手術給付200元（2%）；嚴重頭部創傷及嚴重第三度燒燙傷給付1,000元（10%）；身故為退還年繳保費總和×1.06倍。（來源：https://www.fubon.com/life/product/personal/health/CIB）",
       "isCustom": true,
-      "status": "pending",
+      "status": "approved",
       "rules": {
         "hosp": 0,
         "misc": 0,
