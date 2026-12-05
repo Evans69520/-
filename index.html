@@ -79,9 +79,13 @@
   <!-- Admin Mode Banner (Visible ONLY when Admin unlocked) -->
   <div id="adminBanner" class="hidden bg-indigo-950 text-white border-b border-indigo-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <span class="px-2 py-0.5 rounded bg-amber-400 text-indigo-950 font-bold text-xs">管理員已解鎖</span>
-        <span class="text-indigo-200">可新增／編輯商品與設定團隊公版預設規則；夥伴僅能於當次頁面暫時微調，關閉即還原公版。</span>
+        <span id="adminAiUsageWrap" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-900/90 border border-indigo-700 text-xs font-semibold text-indigo-100">
+          <span id="adminAiUsageBadge">本月 AI 用量：-- / --</span>
+          <button id="btnRefreshAiUsage" type="button" title="重新整理本月用量" class="text-amber-300 hover:text-white transition">↻</button>
+        </span>
+        <span class="text-indigo-200 hidden md:inline">可新增／編輯商品與設定團隊公版預設規則。</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button id="btnOpenAddProduct" type="button"
@@ -1014,6 +1018,42 @@
         }
       } catch (e) {}
       return { repo: defaultRepo, token: "" };
+    }
+
+    async function fetchAdminAiUsage() {
+      const badge = document.getElementById("adminAiUsageBadge");
+      const wrap = document.getElementById("adminAiUsageWrap");
+      if (!badge || !wrap) return;
+      const proxyUrl = (teamConfig.aiProxyUrl || "").trim();
+      if (!proxyUrl) {
+        badge.textContent = "本月 AI 用量：未連結代理";
+        return;
+      }
+      badge.textContent = "本月 AI 用量：查詢中...";
+      try {
+        const sep = proxyUrl.includes("?") ? "&" : "?";
+        const resp = await fetch(`${proxyUrl}${sep}action=usage&t=${Date.now()}`, {
+          method: "GET",
+          mode: "cors",
+          redirect: "follow"
+        });
+        const data = await resp.json();
+        if (typeof data.used === "number" && typeof data.limit === "number") {
+          badge.textContent = `本月 AI 用量：${data.used} / ${data.limit}`;
+          const ratio = data.limit > 0 ? data.used / data.limit : 0;
+          if (ratio >= 1) {
+            wrap.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-600 border border-red-400 text-xs font-bold text-white";
+          } else if (ratio >= 0.8) {
+            wrap.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500 border border-amber-300 text-xs font-bold text-indigo-950";
+          } else {
+            wrap.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-900/90 border border-indigo-700 text-xs font-semibold text-indigo-100";
+          }
+        } else {
+          badge.textContent = "本月 AI 用量：請更新 Apps Script";
+        }
+      } catch (e) {
+        badge.textContent = "本月 AI 用量：讀取失敗";
+      }
     }
 
     function updateGhSyncBadge() {
@@ -2274,6 +2314,7 @@
           persistAdminDraft();
           buildPendingQueue();
       updateGhSyncBadge();
+      if (isAdmin) fetchAdminAiUsage();
           buildRiderControls();
           renderAll();
           showToast(`已核准「${prod.code} ${prod.name}」上線給夥伴使用`);
@@ -3694,6 +3735,7 @@
     document.getElementById("btnSubmitLogin").addEventListener("click", tryAdminLogin);
     document.getElementById("inputAdminPass").addEventListener("keydown", e => { if (e.key === "Enter") tryAdminLogin(); });
     document.getElementById("btnCancelLogin").addEventListener("click", () => document.getElementById("adminLoginModal").classList.add("hidden"));
+    document.getElementById("btnRefreshAiUsage").addEventListener("click", () => fetchAdminAiUsage());
     document.getElementById("btnLockAdmin").addEventListener("click", () => {
       isAdmin = false;
       syncAdminUI();
